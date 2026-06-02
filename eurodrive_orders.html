@@ -1,0 +1,2426 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>יורודרייב | ניהול הזמנות יבואן</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;600;700;800&display=swap');
+
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#EDF1F7;
+  --bg2:#FFFFFF;
+  --bg3:#E2E8F2;
+  --navy:#0F1E38;
+  --navy2:#1A2D50;
+  --navy3:#243A68;
+  --gold:#9A6B00;
+  --gold2:#B87D10;
+  --gold3:#D4A020;
+  --text:#0F1E38;
+  --text2:#2C3E5A;
+  --text3:#5E718A;
+  --ok:#075C40;
+  --ok-bg:#DCFDF0;
+  --err:#A81E1E;
+  --err-bg:#FDEAEA;
+  --warn:#9A5000;
+  --warn-bg:#FFF3DC;
+  --bdr:#BDC9DA;
+  --bdr2:#9AABC0;
+  --card:#FFFFFF;
+  --card2:#F4F7FB;
+  --shadow:0 2px 6px rgba(10,20,50,.09),0 6px 18px rgba(10,20,50,.07);
+  --shadow-md:0 6px 24px rgba(10,20,50,.13),0 2px 6px rgba(10,20,50,.07);
+  --shadow-lg:0 12px 40px rgba(10,20,50,.16),0 4px 12px rgba(10,20,50,.08);
+  --r:8px;--r2:14px;
+}
+body{font-family:'Rubik',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;direction:rtl;}
+
+/* ── NAV ── */
+nav{
+  background:var(--bg2);
+  border-bottom:2px solid var(--bdr);
+  box-shadow:0 3px 12px rgba(10,20,50,.09);
+  padding:0 2rem;display:flex;align-items:center;height:70px;
+  position:sticky;top:0;z-index:100;gap:.8rem;
+}
+.logo-wrap img{height:54px;border-radius:6px;object-fit:contain;}
+.tabs{display:flex;gap:3px;}
+.tab{
+  padding:7px 15px;border-radius:var(--r);cursor:pointer;
+  font-size:.84rem;font-weight:500;color:var(--text2);
+  border:none;background:none;font-family:inherit;transition:all .15s;white-space:nowrap;
+}
+.tab:hover{background:var(--bg3);color:var(--navy);}
+.tab.on{background:var(--navy);color:#fff;font-weight:700;box-shadow:0 2px 8px rgba(10,20,50,.18);}
+.nav-userinfo{
+  display:flex;align-items:center;gap:.45rem;font-size:.79rem;
+  color:var(--text2);padding:5px 12px;font-weight:500;
+  background:var(--bg3);border:1.5px solid var(--bdr);border-radius:var(--r);
+}
+.nav-userinfo strong{color:var(--navy);font-weight:700;}
+
+/* ── PAGES ── */
+.page{display:none;padding:1.75rem;max-width:1560px;margin:0 auto;}
+.page.on{display:block;}
+
+/* ── KPI CARDS ── */
+.kgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:.85rem;margin-bottom:1.5rem;}
+.kc{
+  background:var(--card);border:1.5px solid var(--bdr);
+  border-radius:var(--r2);padding:1.1rem 1.3rem;
+  box-shadow:var(--shadow);
+  border-top:4px solid var(--bdr2);
+  transition:box-shadow .18s,transform .18s;
+}
+.kc:hover{box-shadow:var(--shadow-md);transform:translateY(-2px);}
+.kl{font-size:.68rem;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:.42rem;font-weight:700;}
+.kv{font-size:1.45rem;font-weight:800;line-height:1.15;color:var(--navy);overflow:visible;word-break:keep-all;}
+.ks{font-size:.71rem;color:var(--text3);margin-top:.22rem;font-weight:500;white-space:nowrap;overflow:visible;}
+.kc.cg{border-top-color:var(--gold2);} .kc.cg .kv{color:var(--gold);}
+.kc.cs{border-top-color:var(--ok);}   .kc.cs .kv{color:var(--ok);}
+.kc.cw{border-top-color:var(--warn);}  .kc.cw .kv{color:var(--warn);}
+
+/* ── DASHBOARD BOTTOM ── */
+.dash-bot{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:1.2rem;}
+@media(max-width:900px){.dash-bot{grid-template-columns:1fr;}}
+.widget{background:var(--card);border:2px solid var(--bdr);border-radius:var(--r2);padding:1.2rem 1.4rem;box-shadow:var(--shadow-md);}
+.wtit{font-size:.88rem;font-weight:800;color:var(--navy);margin-bottom:.9rem;padding-bottom:.65rem;border-bottom:2px solid var(--bdr);}
+.imp-row{display:grid;grid-template-columns:1fr 50px 60px 60px 75px;gap:5px;align-items:center;padding:6px 0;border-bottom:1px solid var(--bdr);font-size:.79rem;}
+.imp-row:last-child{border-bottom:none;}
+.imp-row.hdr{font-size:.65rem;color:var(--text3);font-weight:700;text-transform:uppercase;padding-bottom:8px;}
+.imp-bar-wrap{grid-column:span 5;margin-top:2px;}
+.imp-bar{height:4px;background:var(--bg3);border-radius:2px;overflow:hidden;}
+.imp-bar-fill{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--navy),var(--navy2));}
+
+/* ── SECTION HEADER ── */
+.sh{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;}
+.st{font-size:1rem;font-weight:800;color:var(--navy);letter-spacing:.01em;}
+
+/* ── BUTTONS ── */
+.btn{display:inline-flex;align-items:center;gap:5px;padding:8px 16px;border-radius:var(--r);border:none;cursor:pointer;font-family:inherit;font-size:.84rem;font-weight:500;transition:all .15s;white-space:nowrap;}
+.bp{background:var(--navy);color:#fff;font-weight:600;box-shadow:0 2px 6px rgba(10,20,50,.2);} .bp:hover{background:var(--navy2);box-shadow:0 4px 10px rgba(10,20,50,.25);}
+.bs_{background:var(--bg2);color:var(--text);border:1px solid var(--bdr2);box-shadow:0 1px 2px rgba(0,0,0,.05);} .bs_:hover{background:var(--bg3);}
+.bd{background:transparent;color:var(--err);border:1px solid var(--err);} .bd:hover{background:var(--err-bg);}
+.bw{background:var(--warn-bg);color:var(--warn);border:1px solid rgba(196,116,0,.3);} .bw:hover{background:#FEF3C7;}
+.bg-btn{background:var(--ok-bg);color:var(--ok);border:1px solid rgba(10,124,85,.25);} .bg-btn:hover{background:#D1FAE5;}
+.btn-sm{padding:5px 11px;font-size:.76rem;}
+.bic{padding:5px 7px;background:transparent;color:var(--text3);border:1px solid transparent;font-family:inherit;}
+.bic:hover{background:var(--bg3);border-color:var(--bdr);color:var(--navy);}
+
+/* ── TABLES ── */
+.tw{overflow-x:auto;border-radius:var(--r2);border:2px solid var(--bdr);box-shadow:var(--shadow-md);background:var(--card);}
+table{width:100%;border-collapse:collapse;font-size:.83rem;}
+thead tr{background:var(--navy);}
+th{padding:11px 13px;text-align:right;font-weight:700;color:#FFFFFF;font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;white-space:nowrap;user-select:none;}
+th.sortable{cursor:pointer;} th.sortable:hover{color:#fff;}
+td{padding:10px 13px;border-top:1.5px solid var(--bdr);vertical-align:middle;color:var(--text);font-weight:500;white-space:nowrap;}
+tbody tr{background:var(--card);}
+tbody tr:hover{background:var(--bg3);}
+tbody tr:nth-child(even){background:var(--card2);}
+tbody tr:nth-child(even):hover{background:var(--bg3);}
+tfoot tr{background:var(--bg3);font-weight:700;border-top:2px solid var(--bdr2);}
+
+/* ── BADGES ── */
+.bg_{display:inline-flex;align-items:center;padding:3px 9px;border-radius:20px;font-size:.71rem;font-weight:600;white-space:nowrap;}
+.bgg{background:var(--ok-bg);color:var(--ok);border:1px solid rgba(10,124,85,.2);}
+.bgw{background:var(--warn-bg);color:var(--warn);border:1px solid rgba(196,116,0,.2);}
+.bgd{background:var(--err-bg);color:var(--err);border:1px solid rgba(192,41,42,.2);}
+.bgb{background:#EFF6FF;color:#1D4ED8;border:1px solid rgba(29,78,216,.2);}
+.bgn{background:var(--bg3);color:var(--text3);border:1px solid var(--bdr);}
+
+/* ── PROGRESS ── */
+.pb{display:flex;align-items:center;gap:7px;}
+.pbr{flex:1;height:7px;background:var(--bg3);border-radius:4px;overflow:hidden;min-width:40px;}
+.pbf{height:100%;border-radius:4px;transition:width .3s;}
+.pbv{font-size:.72rem;color:var(--text2);min-width:30px;text-align:left;font-weight:600;}
+
+/* ── MODALS ── */
+.ov{display:none;position:fixed;inset:0;background:rgba(15,25,50,.45);backdrop-filter:blur(3px);z-index:200;align-items:flex-start;justify-content:center;padding:2rem 1rem;overflow-y:auto;}
+.ov.on{display:flex;}
+.mo{background:var(--bg2);border:2px solid var(--bdr);border-radius:var(--r2);padding:1.85rem;width:min(820px,100%);margin:auto;box-shadow:var(--shadow-lg);}
+.mo-sm{width:min(520px,100%);} .mo-md{width:min(680px,100%);}
+.mtit{font-size:1.05rem;font-weight:800;margin-bottom:1.3rem;padding-bottom:.9rem;border-bottom:3px solid var(--navy);color:var(--navy);}
+.mfoot{display:flex;gap:8px;justify-content:flex-end;margin-top:1.3rem;padding-top:.9rem;border-top:1px solid var(--bdr);}
+
+/* ── FORMS ── */
+.fg{display:grid;gap:.8rem;margin-bottom:.8rem;} .fg2{grid-template-columns:1fr 1fr;} .fg3{grid-template-columns:1fr 1fr 1fr;} .fg4{grid-template-columns:1fr 1fr 1fr 1fr;}
+.fgrp{display:flex;flex-direction:column;gap:5px;}
+.flbl{font-size:.76rem;color:var(--text);font-weight:700;letter-spacing:.02em;}
+.flbl em{font-weight:400;color:var(--text3);font-style:normal;margin-right:3px;}
+input[type=text],input[type=number],input[type=date],input[type=email],select{
+  background:var(--bg2);border:1.5px solid var(--bdr2);color:var(--text);
+  border-radius:var(--r);padding:9px 11px;font-family:inherit;font-size:.87rem;width:100%;
+  transition:border .15s,box-shadow .15s;
+}
+input:focus,select:focus{outline:none;border-color:var(--navy);box-shadow:0 0 0 3px rgba(27,43,75,.1);}
+select option{background:var(--bg2);color:var(--text);}
+.fdiv{border:none;border-top:1px solid var(--bdr);margin:.9rem 0;}
+
+/* ── BONUS BALANCE BAR ── */
+.bbal{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.55rem;background:linear-gradient(135deg,#FDF8EE,#FFF9F0);border:1px solid rgba(176,125,32,.25);border-radius:var(--r);padding:8px 14px;margin-bottom:.9rem;font-size:.8rem;}
+.bbal-rem{font-weight:700;font-size:.88rem;white-space:nowrap;}
+.bbal.ok .bbal-rem{color:var(--ok);} .bbal.over .bbal-rem{color:var(--err);} .bbal.under .bbal-rem{color:var(--warn);}
+
+/* ── DEAL DETAIL HEADER ── */
+.dh{background:var(--bg2);border:2px solid var(--bdr);border-top:4px solid var(--navy);border-radius:var(--r2);padding:1.4rem 1.5rem;margin-bottom:1.3rem;box-shadow:var(--shadow-md);}
+.dmeta{display:flex;flex-wrap:wrap;gap:1.2rem;margin-top:.85rem;}
+.dmi{display:flex;flex-direction:column;gap:2px;}
+.dml{font-size:.65rem;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;font-weight:600;}
+.dmv{font-size:.92rem;font-weight:600;color:var(--navy);}
+.bb-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:.65rem;margin-top:.9rem;padding-top:.9rem;border-top:1px solid var(--bdr);}
+.bbi{background:var(--bg3);border:1.5px solid var(--bdr);border-radius:var(--r);padding:.75rem 1rem;}
+.bbi-l{font-size:.65rem;color:var(--text2);margin-bottom:.18rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;}
+.bbi-v{font-size:.95rem;font-weight:800;color:var(--navy);white-space:nowrap;overflow:visible;}
+
+/* ── INLINE TABLE INPUTS ── */
+.tdi{background:transparent;border:1.5px solid transparent;color:var(--text);border-radius:5px;padding:5px 8px;font-family:inherit;font-size:.82rem;width:100%;min-width:90px;text-align:right;direction:ltr;transition:all .15s;overflow:visible;}
+.tdi:focus{background:var(--bg2);border-color:var(--navy);outline:none;box-shadow:0 0 0 3px rgba(15,30,56,.12);color:var(--navy);font-weight:700;}
+.tdi:hover:not(:focus){border-color:var(--navy2);background:var(--bg3);}
+
+
+/* ── LINES IN MODAL ── */
+.lhdr{display:grid;grid-template-columns:2.5fr 60px 95px 70px 90px 26px;gap:5px;padding:0 2px 6px;font-size:.65rem;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.04em;}
+.lrow{display:grid;grid-template-columns:2.5fr 60px 95px 70px 90px 26px;gap:5px;align-items:center;margin-bottom:6px;}
+.lrow input,.lrow select{padding:7px 9px;font-size:.83rem;}
+.info-pill{display:inline-flex;align-items:center;gap:4px;background:linear-gradient(135deg,#FFFBEB,#FEF3C7);border:1px solid rgba(196,116,0,.2);border-radius:20px;padding:4px 12px;font-size:.73rem;color:var(--gold);}
+
+/* ── UPDATE PAGE ── */
+.upd-strip{background:var(--bg3);border:1px solid var(--bdr);border-radius:var(--r);padding:.75rem 1.1rem;margin-bottom:.9rem;display:flex;flex-wrap:wrap;gap:1.2rem;font-size:.82rem;align-items:center;}
+.upd-qty{width:80px;background:var(--bg2);border:1.5px solid var(--bdr2);color:var(--text);border-radius:var(--r);padding:5px 7px;font-family:inherit;font-size:.83rem;text-align:center;}
+.upd-qty:focus{outline:none;border-color:var(--navy);}
+.coll-tog{display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;font-size:.79rem;}
+input[type=checkbox]{width:16px;height:16px;accent-color:var(--navy);cursor:pointer;}
+.warn-banner{background:var(--warn-bg);border:1px solid rgba(196,116,0,.3);border-radius:var(--r);padding:9px 14px;font-size:.78rem;color:var(--warn);text-align:center;margin-top:.75rem;}
+
+/* ── LOGIN ── */
+#login-overlay{position:fixed;inset:0;background:linear-gradient(135deg,#E8EDF5 0%,#D8E3F0 50%,#E2EAF5 100%);z-index:9999;display:flex;align-items:center;justify-content:center;}
+.login-box{background:var(--bg2);border:1px solid var(--bdr);border-radius:20px;padding:2.75rem 2.25rem;width:min(420px,90vw);box-shadow:0 20px 60px rgba(27,43,75,.15),0 4px 16px rgba(27,43,75,.08);}
+.login-logo{text-align:center;margin-bottom:1.75rem;}
+.login-logo img{height:46px;border-radius:6px;}
+.login-title{text-align:center;font-size:1.05rem;font-weight:700;color:var(--navy);margin-bottom:1.5rem;letter-spacing:.01em;}
+.login-field{display:flex;flex-direction:column;gap:5px;margin-bottom:.9rem;}
+.login-field label{font-size:.77rem;color:var(--text2);font-weight:600;letter-spacing:.02em;}
+.login-field input{padding:11px 13px;font-size:.92rem;}
+.login-btn{width:100%;padding:12px;font-size:.92rem;font-weight:700;background:var(--navy);color:#fff;border:none;border-radius:var(--r);cursor:pointer;margin-top:.5rem;transition:all .15s;letter-spacing:.02em;}
+.login-btn:hover{background:var(--navy2);transform:translateY(-1px);box-shadow:0 4px 12px rgba(27,43,75,.2);}
+#l-error{color:var(--err);font-size:.78rem;text-align:center;margin-top:.6rem;min-height:1rem;}
+.login-hint{font-size:.72rem;color:var(--text3);text-align:center;margin-top:1rem;}
+
+
+/* ── TOOLTIP ── */
+.tip{position:relative;display:inline-flex;align-items:center;gap:3px;cursor:help;}
+.tip .tip-box{
+  visibility:hidden;opacity:0;
+  position:absolute;top:calc(100% + 8px);right:0;
+  background:var(--navy);color:#fff;
+  font-size:.75rem;font-weight:500;line-height:1.6;
+  padding:10px 14px;border-radius:var(--r);
+  white-space:pre-line;min-width:230px;max-width:280px;
+  box-shadow:0 6px 20px rgba(0,0,0,.25);
+  z-index:9999;transition:opacity .15s;pointer-events:none;
+}
+.tip .tip-box::before{
+  content:'';position:absolute;bottom:100%;right:12px;
+  border:6px solid transparent;border-bottom-color:var(--navy);
+}
+.tip:hover .tip-box{visibility:visible;opacity:1;}
+.tip-icon{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:16px;height:16px;border-radius:50%;
+  background:var(--navy);color:#fff;font-size:.65rem;font-weight:800;
+  flex-shrink:0;
+}
+
+/* ── 2FA ── */
+#l-step2{display:none;}
+.otp-info{font-size:.83rem;color:var(--text2);text-align:center;margin-bottom:1.1rem;line-height:1.55;}
+.otp-info strong{color:var(--navy);font-weight:700;}
+.otp-wrap{display:flex;gap:9px;justify-content:center;margin-bottom:.85rem;}
+.otp-digit{width:44px;height:54px;text-align:center;font-size:1.5rem;font-weight:700;background:var(--bg3);border:2px solid var(--bdr2);color:var(--navy);border-radius:var(--r);caret-color:var(--navy);}
+.otp-digit:focus{outline:none;border-color:var(--navy);background:var(--bg2);box-shadow:0 0 0 3px rgba(27,43,75,.1);}
+.otp-timer{text-align:center;font-size:.77rem;color:var(--text3);margin-bottom:.9rem;font-weight:500;}
+.otp-timer.expired{color:var(--err);font-weight:600;}
+.otp-actions{display:flex;gap:.5rem;margin-top:.65rem;}
+.otp-link{background:none;border:none;color:var(--text3);font-size:.77rem;cursor:pointer;font-family:inherit;text-decoration:underline;margin:0 auto;}
+.otp-link:hover{color:var(--navy);}
+.otp-sending{text-align:center;font-size:.83rem;color:var(--gold);margin:.5rem 0;font-weight:500;}
+
+/* ── USERS PAGE ── */
+.user-avatar{width:34px;height:34px;border-radius:50%;background:var(--navy);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:.8rem;flex-shrink:0;}
+.role-badge-admin{background:linear-gradient(135deg,#FFF8EE,#FEF3C7);color:var(--gold);border:1px solid rgba(176,125,32,.25);display:inline-flex;padding:3px 10px;border-radius:20px;font-size:.71rem;font-weight:700;}
+.role-badge-user{background:var(--bg3);color:var(--text2);border:1px solid var(--bdr);display:inline-flex;padding:3px 10px;border-radius:20px;font-size:.71rem;font-weight:600;}
+
+/* ── GOALS KPI ── */
+#goals-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.8rem;margin-bottom:1.3rem;}
+
+@media(max-width:650px){
+  .fg2,.fg3,.fg4{grid-template-columns:1fr;}
+  nav{padding:0 .9rem;} .page{padding:1rem;}
+  .lhdr,.lrow{grid-template-columns:2fr 55px;}
+  .lhdr span:nth-child(n+3),.lrow *:nth-child(n+3){display:none;}
+  .dash-bot{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo-wrap">
+    <img src="data:image/jpeg;base64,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" alt="EuroDrive">
+  </div>
+  <div class="tabs">
+    <button class="tab on" onclick="showPage('dash')">📊 לוח בקרה</button>
+    <button class="tab" onclick="showPage('deals')">📋 עסקאות</button>
+    <button class="tab" onclick="showPage('goals')">🎯 יעדים שנתיים</button>
+    <button class="tab" onclick="showPage('report')">📄 דוחות</button>
+    <button class="tab" onclick="showPage('update')">📦 עדכון הזמנות</button>
+    <button class="tab" id="tab-users" onclick="showPage('users')" style="display:none">👥 משתמשים</button>
+    <button class="btn bp btn-sm" onclick="openNew()" style="margin-right:.5rem">＋ עסקה</button>
+  </div>
+
+  <div style="display:flex;align-items:center;gap:.5rem;margin-right:auto">
+    <div class="nav-userinfo"><span>&#128100;</span><strong id="nav-username">-</strong></div>
+    <button class="btn bs_ btn-sm" onclick="doLogout()">&#x21AA; יציאה</button>
+  </div>
+</nav>
+
+<!-- FILE INPUT (hidden) -->
+<input type="file" id="xl-file"         accept=".xlsx,.xls" style="display:none" onchange="handleExcel(event)">
+<input type="file" id="pricelist-file"  accept=".xlsx,.xls" style="display:none" onchange="handlePricelistUpload(event)">
+
+<!-- DASHBOARD -->
+<div id="page-dash" class="page on">
+  <div class="kgrid" id="kgrid"></div>
+  <div class="sh">
+    <div class="st">עסקאות פעילות</div>
+    <div style="display:flex;gap:.5rem">
+      <select id="dash-filter" onchange="renderDash()" style="width:auto;padding:6px 10px;font-size:.8rem">
+        <option value="">כל היבואנים</option>
+      </select>
+    </div>
+  </div>
+  <div class="tw">
+    <table><thead><tr id="dash-hdr"></tr></thead><tbody id="dash-tb"></tbody></table>
+  </div>
+  <div class="dash-bot">
+    <div class="widget"><div class="wtit">📦 עסקאות לפי יבואן</div><div class="imp-row hdr"><span>יבואן</span><span style="text-align:center">עסקאות</span><span style="text-align:center">התחייבות</span><span style="text-align:center">הוזמן</span><span style="text-align:center">בונוס</span></div><div id="imp-break"></div></div>
+    <div class="widget"><div class="wtit">💰 סטטוס בונוסים</div><div id="bon-status"></div></div>
+  </div>
+</div>
+
+<!-- DEALS LIST -->
+<div id="page-deals" class="page">
+  <div class="sh">
+    <div class="st">כל העסקאות</div>
+    <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center">
+      <input type="text" id="deals-search" placeholder="🔍 חיפוש לפי מס׳ עסקה..."
+        oninput="renderDeals()"
+        style="width:200px;padding:6px 10px;font-size:.8rem;border-radius:var(--r)">
+      <select id="deals-filter" onchange="renderDeals()" style="width:auto;padding:6px 10px;font-size:.8rem">
+        <option value="">כל היבואנים</option>
+      </select>
+      <button class="btn bp" onclick="openNew()">＋ עסקה חדשה</button>
+      <div style="display:flex;align-items:center;gap:.4rem;background:var(--bg3);border:2px solid var(--bdr);border-radius:var(--r);padding:4px 6px">
+        <span style="font-size:.74rem;font-weight:700;color:var(--text2);white-space:nowrap">📋 מחירון:</span>
+        <button class="btn bs_ btn-sm" onclick="downloadPricelistTemplate()" style="font-size:.78rem;gap:4px">⬇ הורד תבנית</button>
+        <button class="btn bp btn-sm" onclick="document.getElementById('pricelist-file').click()" style="font-size:.78rem;gap:4px">⬆ טען קובץ${pricelist&&pricelist.length?' ✓ ('+pricelist.length+')':\'\''}</button>
+      </div>
+    </div>
+  </div>
+  <div class="tw">
+    <table><thead><tr id="deals-hdr"></tr></thead><tbody id="deals-tb"></tbody></table>
+  </div>
+</div>
+
+<!-- DEAL DETAIL -->
+<div id="page-detail" class="page">
+  <div style="display:flex;gap:.5rem;margin-bottom:1rem;align-items:center">
+    <button class="btn bs_ btn-sm" onclick="showPage('deals')">← חזרה</button>
+    <button class="btn bg-btn btn-sm" onclick="exportDeal(curId)">📥 ייצא לאקסל</button>
+  </div>
+  <div id="dhdr" class="dh"></div>
+  <!-- STATUS LEGEND -->
+  <div style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin-bottom:.7rem;padding:.6rem 1rem;background:var(--bg3);border:1.5px solid var(--bdr);border-radius:var(--r);font-size:.75rem">
+    <span style="font-weight:700;color:var(--text2);margin-left:.4rem">סטטוס בונוס:</span>
+    <span class="bg_ bgn" style="display:inline-flex;align-items:center;gap:4px">⏳ ממתין <span style="font-weight:400;color:var(--text3)">— הבונוס טרם נדרש</span></span>
+    <span class="bg_ bgb" style="display:inline-flex;align-items:center;gap:4px">🔄 בתהליך <span style="font-weight:400;color:var(--text3)">— בקשת זיכוי הוגשה, ממתינה לאישור</span></span>
+    <span class="bg_ bgg" style="display:inline-flex;align-items:center;gap:4px">✅ התקבל <span style="font-weight:400;color:var(--text3)">— הזיכוי אושר ונרשם בחשבון</span></span>
+    <span class="bg_ bgd" style="display:inline-flex;align-items:center;gap:4px">❌ לא זכאי <span style="font-weight:400;color:var(--text3)">— הדגם אינו עומד בתנאי הבונוס</span></span>
+  </div>
+  <div id="bbal" class="bbal">
+    <span style="color:var(--text2);font-size:.81rem">⚖ בונוס לחלוקה</span>
+    <div style="display:flex;align-items:center;gap:.9rem;flex-wrap:wrap">
+      <span>סה״כ: <strong id="bbal-total"></strong></span>
+      <span>מחולק: <strong id="bbal-used"></strong></span>
+      <span>יתרה: <strong class="bbal-rem" id="bbal-rem"></strong></span>
+      <button class="btn bw btn-sm" onclick="autoDistrib()">⚖ הפץ פרופורציונלי</button>
+    </div>
+  </div>
+  <div class="sh">
+    <div class="st">פירוט דגמים</div>
+    <button class="btn bp btn-sm" onclick="openAL()">＋ הוסף דגם</button>
+  </div>
+  <div class="tw">
+    <table><thead><tr>
+      <th>דגם</th><th>התחייבות</th><th>שולם/הוזמן</th><th>יתרה</th><th>ביצוע</th>
+      <th>מחיר צרכן (₪)</th><th>הנחה (%)</th><th>הנחה (₪)</th><th>מחיר עסקה (₪)</th>
+      <th>בונוס מוקצה (₪)</th><th>% בונוס</th><th>סטטוס בונוס</th><th></th>
+    </tr></thead>
+    <tbody id="det-tb"></tbody>
+    <tfoot id="det-tf"></tfoot>
+    </table>
+  </div>
+</div>
+
+<!-- REPORTS PAGE -->
+<div id="page-report" class="page">
+  <div class="sh">
+    <div class="st">📄 דוחות</div>
+    <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center">
+      <select id="rpt-type" onchange="renderReport()" style="padding:7px 11px;font-size:.85rem;font-weight:700;border:2px solid var(--navy);border-radius:var(--r)">
+        <option value="deals">דוח עסקאות — פירוט ברמת רכב</option>
+        <option value="received">דוח כלים שהתקבלו</option>
+      </select>
+      <button class="btn bg-btn" onclick="exportReport()">📥 ייצוא לאקסל</button>
+    </div>
+  </div>
+
+  <!-- Deals sub-report filters -->
+  <div id="rpt-deals-filters" style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1rem">
+    <select id="rpt-imp" onchange="renderReport()" style="padding:7px 11px;font-size:.82rem;font-weight:600">
+      <option value="">כל היבואנים</option>
+    </select>
+    <select id="rpt-deal" onchange="renderReport()" style="padding:7px 11px;font-size:.82rem;font-weight:600">
+      <option value="">כל העסקאות</option>
+    </select>
+    <select id="rpt-status" onchange="renderReport()" style="padding:7px 11px;font-size:.82rem;font-weight:600">
+      <option value="">כל הסטטוסים — בונוס</option>
+      <option value="ממתין">⏳ ממתין</option>
+      <option value="בתהליך">🔄 בתהליך</option>
+      <option value="התקבל">✅ התקבל</option>
+      <option value="לא זכאי">❌ לא זכאי</option>
+    </select>
+  </div>
+
+  <!-- Received sub-report filters -->
+  <div id="rpt-recv-filters" style="display:none;gap:.5rem;flex-wrap:wrap;margin-bottom:1rem">
+    <select id="rpt-recv-imp" onchange="renderReport()" style="padding:7px 11px;font-size:.82rem;font-weight:600">
+      <option value="">כל היבואנים</option>
+    </select>
+    <select id="rpt-recv-deal" onchange="renderReport()" style="padding:7px 11px;font-size:.82rem;font-weight:600">
+      <option value="">כל העסקאות</option>
+    </select>
+    <input type="date" id="rpt-recv-from" onchange="renderReport()" title="מתאריך" style="padding:7px 11px;font-size:.82rem">
+    <input type="date" id="rpt-recv-to"   onchange="renderReport()" title="עד תאריך" style="padding:7px 11px;font-size:.82rem">
+  </div>
+
+  <!-- KPIs -->
+  <div id="rpt-kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.75rem;margin-bottom:1.2rem"></div>
+
+  <!-- Table -->
+  <div class="tw">
+    <table>
+      <thead><tr id="rpt-hdr"></tr></thead>
+      <tbody id="rpt-tb"></tbody>
+      <tfoot id="rpt-tf"></tfoot>
+    </table>
+  </div>
+</div>
+
+<!-- GOALS PAGE -->
+<div id="page-goals" class="page">
+  <div class="sh">
+    <div class="st">🎯 יעדים שנתיים לפי יבואן</div>
+    <div style="display:flex;gap:.5rem;align-items:center">
+      <label class="flbl" style="white-space:nowrap">שנה:</label>
+      <select id="goals-year" onchange="renderGoals()" style="width:auto;padding:6px 10px;font-size:.8rem">
+        <option value="2026" selected>2026</option>
+        <option value="2027">2027</option>
+      </select>
+      <button class="btn bp btn-sm" onclick="openAddGoal()">＋ הוסף יעד</button>
+    </div>
+  </div>
+
+  <!-- Goals summary strip -->
+  <div id="goals-kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.75rem;margin-bottom:1.2rem"></div>
+
+  <!-- Goals table -->
+  <div class="tw">
+    <table>
+      <thead><tr>
+        <th>יבואן</th>
+        <th>שנה</th>
+        <th>יעד כמות (רכבים)</th>
+        <th>הוזמן בפועל</th>
+        <th>% השגת יעד</th>
+        <th>יתרה ליעד</th>
+        <th>בונוס מוצע (₪)</th>
+        <th>סוג בונוס</th>
+        <th>בונוס צפוי (₪)</th>
+        <th>סטטוס</th>
+        <th>פעולות</th>
+      </tr></thead>
+      <tbody id="goals-tb"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- MODAL: ADD/EDIT GOAL -->
+<div class="ov" id="mo-goal">
+<div class="mo" style="width:min(600px,100%)">
+  <div class="mtit" id="goal-mtit">🎯 הוסף יעד שנתי</div>
+  <div class="fg fg2">
+    <div class="fgrp">
+      <label class="flbl">יבואן</label>
+      <select id="g-imp"><option value="">-- בחר יבואן --</option></select>
+    </div>
+    <div class="fgrp">
+      <label class="flbl">שנה</label>
+      <select id="g-year">
+        <option value="2026" selected>2026</option>
+        <option value="2027">2027</option>
+      </select>
+    </div>
+  </div>
+  <div class="fg fg2">
+    <div class="fgrp">
+      <label class="flbl">יעד כמות שנתי (רכבים)</label>
+      <input type="number" id="g-target" min="1" placeholder="500">
+    </div>
+    <div class="fgrp">
+      <label class="flbl">בונוס מוצע (₪)</label>
+      <input type="number" id="g-bonus" min="0" step="1000" placeholder="0">
+    </div>
+  </div>
+  <div class="fg fg2">
+    <div class="fgrp">
+      <label class="flbl">סוג בונוס</label>
+      <select id="g-btype">
+        <option value="total">סכום כולל (אם עומדים ביעד)</option>
+        <option value="per_vehicle">לרכב (× כמות שהוזמנה)</option>
+        <option value="tiered">מדורג (ראה הערות)</option>
+      </select>
+    </div>
+    <div class="fgrp">
+      <label class="flbl">הערות / תנאי בונוס</label>
+      <input type="text" id="g-notes" placeholder="לדוגמה: 80% יעד = 50% בונוס">
+    </div>
+  </div>
+  <div id="g-preview" style="background:rgba(201,153,58,.07);border:1px solid rgba(201,153,58,.2);border-radius:var(--r);padding:8px 13px;font-size:.79rem;color:var(--gold3);margin-top:.5rem;display:none"></div>
+  <div class="mfoot">
+    <button class="btn bs_" onclick="closeM('mo-goal')">ביטול</button>
+    <button class="btn bp" onclick="saveGoal()">💾 שמור יעד</button>
+  </div>
+</div>
+</div>
+
+<!-- UPDATE ORDERS PAGE -->
+<div id="page-update" class="page">
+  <div class="sh">
+    <div class="st">📦 עדכון רכבים בעסקה קיימת</div>
+    <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+      <button class="btn bs_" onclick="downloadTemplate()">📄 הורד תבנית אקסל</button>
+      <button class="btn bp" onclick="document.getElementById('xl-file').click()">📊 טען מאקסל</button>
+    </div>
+  </div>
+  <div style="background:rgba(46,204,138,.06);border:1px solid rgba(46,204,138,.2);border-radius:var(--r);padding:.6rem 1rem;margin-bottom:1rem;font-size:.78rem;color:var(--ok)">
+    💳 <strong>שים לב:</strong> כל כמות שמוזנת כאן = שולמה ליבואן. אין הזמנה ללא תשלום.
+  </div>
+  <div class="fg2" style="margin-bottom:1rem">
+    <div class="fgrp">
+      <label class="flbl">בחר עסקה לעדכון</label>
+      <select id="upd-deal-sel" onchange="selectUpdDeal(this.value)"><option value="">-- בחר עסקה --</option></select>
+    </div>
+    <div class="fgrp">
+      <label class="flbl">תאריך עדכון</label>
+      <input type="date" id="upd-date" style="width:auto">
+    </div>
+  </div>
+  <div id="upd-content" style="color:var(--text3);padding:2rem;text-align:center">בחר עסקה מהרשימה</div>
+  <div id="upd-history"></div>
+</div>
+
+<!-- MODAL: NEW DEAL -->
+<div class="ov" id="mo-new">
+<div class="mo">
+  <div class="mtit">📋 עסקה מרוכזת חדשה</div>
+  <div class="fg fg3">
+    <div class="fgrp"><label class="flbl">מספר עסקה</label><input type="text" id="nd-num"></div>
+    <div class="fgrp"><label class="flbl">תאריך</label><input type="date" id="nd-date"></div>
+    <div class="fgrp"><label class="flbl">יבואן</label><select id="nd-imp" onchange="onImpChange()"><option value="">-- בחר --</option></select></div>
+  </div>
+  <div class="fg fg2">
+    <div class="fgrp"><label class="flbl">בונוס עסקה כולל (₪) <em>— מהיבואן, יחולק בין הדגמים</em></label><input type="number" id="nd-bon" min="0" step="500" placeholder="0" oninput="calcPrev()"></div>
+    <div class="fgrp"><label class="flbl">הערות</label><input type="text" id="nd-notes"></div>
+  </div>
+  <div id="nd-prev" class="info-pill" style="display:none;margin-bottom:.65rem"></div>
+  <div class="fdiv"></div>
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.55rem">
+    <span style="font-size:.82rem;font-weight:700;color:var(--gold2)">🚗 דגמים</span>
+    <button class="btn bs_ btn-sm" onclick="addLRow()">＋ דגם</button>
+  </div>
+  <div class="lhdr">
+    <span>דגם</span><span>כמות</span><span>מחיר צרכן (₪)</span>
+    <span>הנחה (%)</span><span>הנחה (₪)</span><span></span>
+  </div>
+  <div id="lc"></div>
+  <div class="mfoot">
+    <button class="btn bs_" onclick="closeM('mo-new')">ביטול</button>
+    <button class="btn bp" onclick="saveDeal()">💾 שמור עסקה</button>
+  </div>
+</div>
+</div>
+
+<!-- MODAL: ADD LINE -->
+<div class="ov" id="mo-al">
+<div class="mo mo-sm">
+  <div class="mtit">＋ הוסף דגם</div>
+  <div class="fgrp" style="margin-bottom:.75rem"><label class="flbl">דגם</label><select id="al-mod"></select></div>
+  <div class="fg fg3">
+    <div class="fgrp"><label class="flbl">כמות התחייבות</label><input type="number" id="al-com" min="1" placeholder="0"></div>
+    <div class="fgrp"><label class="flbl">מחיר צרכן (₪)</label><input type="number" id="al-msrp" min="0" step="1000" placeholder="0"></div>
+    <div class="fgrp"><label class="flbl">הנחה יורודרייב (%)</label><input type="number" id="al-imp" min="0" max="30" step=".5" placeholder="0"></div>
+  </div>
+  <div class="mfoot">
+    <button class="btn bs_" onclick="closeM('mo-al')">ביטול</button>
+    <button class="btn bp" onclick="saveAL()">הוסף</button>
+  </div>
+</div>
+</div>
+
+<!-- MODAL: EXCEL PREVIEW -->
+<div class="ov" id="mo-xl">
+<div class="mo mo-md">
+  <div class="mtit">📊 תצוגה מקדימה — טעינת אקסל</div>
+  <div id="xl-preview"></div>
+  <div class="mfoot">
+    <button class="btn bs_" onclick="closeM('mo-xl');pendingXL=[]">ביטול</button>
+    <button class="btn bp" onclick="applyExcelUpdate()">✅ אישור ועדכון</button>
+  </div>
+</div>
+</div>
+
+<script>
+
+/* ══ MSRP ══ */
+const MSRP={'CORE XC60':324900,'PLUS DARK XC60':354900,'ACTIVE COROLLA CROSS':179990,'SELECT LAND CRUISER':349990,'PREMIUM JAECOO 5 HEV':149990,'LUXURY JAECOO 5 HEV':164990,'LUXURY JAECOO 5 ':159990,'PREMIUM JAECOO 7 PHEV':194990,'LUXURY JAECOO7 PHEV':214990,'ELEGANCE JAECOO7 PHEV':224990,'PREMIUM JAECOO7 PHEV':194990,'LUXURY JAECOO8 PHEV':249990,'LIMITED JAECOO8 PHEV':274990,'PREMIUM JAECOO 5 BEV':149990,'VISION OMODA 9 PHEV':259990,'HARMONY OMODA 9 PHEV':279990,'HARMONY OMODA 7 PHEV':214990,'VISION OMODA 7 PHEV':234990,'PURE TUCSON HYBRID':199900,'ULTIMATE TUCSON HYBRID':248900,'PRIME FL ELANTRA HEV':164990,'PREMIUM FL ELANTRA HEV':179990,'PREMIUM KONA HYBRID':184990,'LUXURY SANTA FE HYBRID':234990,'INSTYLE FL OUTLANDER':219990,'ICON CLA 180':244990,'ELITE CLA 180':264990,'SPORT GLC 200 COUPE':379990,'IX3 M-EXCLUSIVE':269990,'SE 520I M-SPORT':249990,'216 M-DESIGN':184990,'X1 SDRIVE18I M-SPORT':214990,'X2 SDRIVE20I M-SHADOW':239990,'7 X2 SDRIVE20I M-SPORT':249990,'X4 XDRIVE20I M-SPORT':339990,'7 X3 20 XDRIVE M-SPORT':314990,'218I M-SHADOW':229990,'PLATINUM EXPLORER':319990,'MINI COOPER S':174990,'CX-90 TOURING MAZDA':269990,'SELECTION SCALA FL':129990,'SELECTION OCTAVIA FL':174990,'SELECTION KAROQ FL':169990,'SELECTION KAMIQ FL':144990,'SELECTION KODIAQ':209990,'STYLE KODIAQ':234990,'ADVANCE KODIAQ':224990,'LUX A3 SEDAN S-LINE':199990,'DESIGN Q3 SB 35':214990,'LUXURY Q5 SPORTBACK 40':319990,'Q7 S-LINE':379990,'NOBLE TIGGO 4 PRO':119990,'COMFORT TIGGO 4 PRO':109990,'COMFORT TIGGO 4 HYBRID':119990,'LUXURY TIGGO7 PRO PHEV':199990,'COMFORT TIGGO7 PRO PHEV':179990,'NOBLE TIGGO8PRO PHEV':219990,'COMFORT TIGGO8PRO PHEV':199990,'LUXURY TIGGO 9 PHEV':239990,'LX PLUS PICANTO':79990,'LX NIRO HEV':164990,'PREMIUM TORRES':184990,'EX TOP SORENTO':259990,'URBAN LONG SPORTAGE HEV':219990,'MPV EX PLUS CARNIVAL':249990,'COMFORT BYD SEAL U':199990,'DM-I BOOST BYD ATTO 2':169990,'DESIGN SEALION 5':209990,'COMFORT SEALION 5':194990,'LONG RANGE ZEEKR 7X':249990,'KRYPTON ZEEKR 7X':279990,'FR DESIGN ZEEKR 001':319990,'SHINE PACK BERLINGO':134990};
+function lookupMSRP(m){
+  // Check uploaded pricelist first
+  if(pricelist.length){
+    const entry=pricelist.find(p=>p.model&&(m.toLowerCase().includes(p.model.toLowerCase())||p.model.toLowerCase().includes(m.toLowerCase().split(' ').slice(0,2).join(' '))));
+    if(entry&&entry.priceWithVAT) return entry.priceWithVAT;
+  }
+  for(const k in MSRP)if(m.includes(k))return MSRP[k];
+  return 0;
+}
+
+/* ══ IMPORTERS ══ */
+const IMP=[
+  {c:2,n:'מאיר — מכוניות ומשאיות',m:['CORE XC60 B5 AWD 4X4 1969','PLUS DARK XC60 B5 AWD 4X4 1969']},
+  {c:3,n:'יוניון מוטורס',m:['ACTIVE COROLLA CROSS היברידי 1798','SELECT LAND CRUISER סולר 4X4 2755']},
+  {c:4,n:'כלמוביל',m:['PREMIUM JAECOO 5 HEV 1499','ULTIMATE TUCSON HYBRID 4X4 1598','LUXURY JAECOO 5 HEV 1499','LUXURY JAECOO8 PHEV 4X4 1499','PRIME FL ELANTRA HEV 1580','PURE TUCSON HYBRID 4X4 1598','PREMIUM JAECOO 7 PHEV 1499','LUXURY JAECOO7 PHEV 1499','ELEGANCE JAECOO7 PHEV 1499','PREMIUM JAECOO 5 BEV חשמל','PREMIUM KONA HYBRID 1580','VISION OMODA 9 PHEV 4X4 1499','HARMONY OMODA 7 PHEV 1499','VISION OMODA 7 PHEV 1499','LUXURY JAECOO 5 1598','LIMITED JAECOO8 PHEV 4X4 1499','LUXURY SANTA FE HYBRID 1598','HARMONY OMODA 9 PHEV 4X4 1499','PREMIUM FL ELANTRA HEV 1580','INSTYLE FL OUTLANDER 2488','ICON CLA 180 סדאן 1499','SPORT GLC 200 COUPE 4X4 1999','ELITE CLA 180 סדאן 1499']},
+  {c:5,n:'דלק מוטורס',m:['IX3 M-EXCLUSIVE חשמל','SE 520I M-SPORT 1998','X4 XDRIVE20I M-SPORT 4X4 1998','216 M-DESIGN 1499',"MINI COOPER S הצ'בק 1598",'CX-90 TOURING MAZDA 4X4 3283','7 X3 20 XDRIVE M-SPORT 4X4 1998','218I M-SHADOW 1998','PLATINUM EXPLORER 2261','X2 SDRIVE20I M-SHADOW 1499','7 X2 SDRIVE20I M-SPORT 1499','X1 SDRIVE18I M-SPORT 1499']},
+  {c:6,n:'דוד לובינסקי',m:['SHINE PACK BERLINGO קומבי סולר 1499']},
+  {c:9,n:"צ'מפיון מוטורס",m:["SELECTION SCALA FL הצ'בק 999",'SELECTION KAROQ FL 1498','SELECTION KODIAQ בנזין 1498','SELECTION KODIAQ סולר 1968','SELECTION KAMIQ FL 999','STYLE KODIAQ 4X4 סולר 1968','LUX A3 SEDAN S-LINE 1498','DESIGN Q3 SB 35 1498','Q7 S-LINE 4X4 סולר 2967','LUXURY Q5 SPORTBACK 40 4X4 1984','ADVANCE KODIAQ 1498','SELECTION OCTAVIA FL 1498']},
+  {c:11,n:'קרסו מוטורס',m:['NOBLE TIGGO 4 PRO 1498','LUXURY TIGGO7 PRO PHEV 1499','COMFORT TIGGO 4 PRO 1498','NOBLE TIGGO8PRO PHEV 1499','COMFORT TIGGO 4 HYBRID 1498','LUXURY TIGGO 9 PHEV 1499','ACENTA QASHQAI 1332','COMFORT TIGGO7 PRO PHEV 1499','COMFORT TIGGO8PRO PHEV 1499']},
+  {c:13,n:'טלקאר',m:["LX PLUS PICANTO הצ'בק 1197",'LX NIRO HEV סטיישן 1580','PREMIUM TORRES 4X4 1497','EX TOP SORENTO 1598','URBAN LONG SPORTAGE HEV 1598','MPV EX PLUS CARNIVAL 3470']},
+  {c:17,n:'חברת המזרח לשיווק מכוניות',m:['EVOQUE R,ROVER 160S PLUS 1498','SE 250 DEFENDER 130 X-D 4X4 2997','R,SPORT S 250 RANGE 4X4 2997','D200S 5SA DEFENDER 110 4X4 2997','PHEV HSE 460 RANGE ROVER 4X4 2996']},
+  {c:27,n:'שלמה מוטורס',m:['COMFORT BYD SEAL U חשמל','DM-I BOOST BYD ATTO 2 היברידי 1498','DESIGN SEALION 5 היברידי 1498','BOOST SEAL U היברידי 1498','COMFORT SEALION 5 היברידי 1498']},
+  {c:28,n:'גיאו מוביליטי',m:['EM-I STARRAY .TECH היברידי 1499','PRO EX5 חשמל','EM-I STARRAY .PRO היברידי 1499','TECH EX5 חשמל','LONG RANGE ZEEKR 7X חשמל','FR DESIGN ZEEKR 001 4X4 חשמל','KRYPTON ZEEKR 7X 4X4 חשמל']}
+];
+
+/* ══ SAMPLE DATA ══ */
+const SAMPLE=[
+  {id:'s1',num:'EUP-2025-001',date:'2025-01-15',ic:4,dealBonus:370000,notes:'עסקת פתיחה ראשונה 2025',lines:[
+    {id:'l1a',model:'PREMIUM JAECOO 7 PHEV 1499',commit:50,ordered:38,msrp:194990,impDisc:7,discountType:'pct',discount:3,allocBonus:148000,bs:'בתהליך'},
+    {id:'l1b',model:'LUXURY JAECOO7 PHEV 1499',commit:30,ordered:22,msrp:214990,impDisc:7,discountType:'ils',discount:7000,allocBonus:107000,bs:'ממתין'},
+    {id:'l1c',model:'PURE TUCSON HYBRID 4X4 1598',commit:40,ordered:40,msrp:199900,impDisc:8,discountType:'pct',discount:4,allocBonus:115000,bs:'התקבל'},
+  ]},
+  {id:'s2',num:'EUP-2025-002',date:'2025-02-20',ic:11,dealBonus:180000,notes:'עסקה ראשונה עם קרסו',lines:[
+    {id:'l2a',model:'NOBLE TIGGO 4 PRO 1498',commit:60,ordered:55,msrp:119990,impDisc:9,discountType:'ils',discount:4000,allocBonus:82000,bs:'התקבל'},
+    {id:'l2b',model:'LUXURY TIGGO7 PRO PHEV 1499',commit:25,ordered:18,msrp:199990,impDisc:7.5,discountType:'pct',discount:3.5,allocBonus:60000,bs:'בתהליך'},
+    {id:'l2c',model:'COMFORT TIGGO8PRO PHEV 1499',commit:20,ordered:12,msrp:199990,impDisc:7,discountType:'ils',discount:5000,allocBonus:38000,bs:'ממתין'},
+  ]},
+  {id:'s3',num:'EUP-2025-003',date:'2025-03-10',ic:13,dealBonus:350000,notes:'עסקת קיה ספורטאז׳',lines:[
+    {id:'l3a',model:'URBAN LONG SPORTAGE HEV 1598',commit:80,ordered:72,msrp:219990,impDisc:8,discountType:'pct',discount:4,allocBonus:192000,bs:'התקבל'},
+    {id:'l3b',model:'EX TOP SORENTO 1598',commit:30,ordered:20,msrp:259990,impDisc:7,discountType:'ils',discount:10000,allocBonus:102000,bs:'בתהליך'},
+    {id:'l3c',model:'MPV EX PLUS CARNIVAL 3470',commit:20,ordered:15,msrp:249990,impDisc:6,discountType:'ils',discount:8000,allocBonus:56000,bs:'ממתין'},
+  ]},
+  {id:'s4',num:'EUP-2025-004',date:'2025-04-01',ic:5,dealBonus:300000,notes:'עסקת BMW Q2 2025',lines:[
+    {id:'l4a',model:'X1 SDRIVE18I M-SPORT 1499',commit:40,ordered:38,msrp:214990,impDisc:5,discountType:'pct',discount:2.5,allocBonus:120000,bs:'התקבל'},
+    {id:'l4b',model:'7 X3 20 XDRIVE M-SPORT 4X4 1998',commit:20,ordered:15,msrp:314990,impDisc:5,discountType:'ils',discount:10000,allocBonus:105000,bs:'בתהליך'},
+    {id:'l4c',model:'X4 XDRIVE20I M-SPORT 4X4 1998',commit:15,ordered:10,msrp:339990,impDisc:5,discountType:'pct',discount:3,allocBonus:75000,bs:'ממתין'},
+  ]},
+  {id:'s5',num:'EUP-2025-005',date:'2025-05-15',ic:9,dealBonus:250000,notes:'עסקת סקודה Q3',lines:[
+    {id:'l5a',model:'SELECTION KODIAQ בנזין 1498',commit:50,ordered:45,msrp:209990,impDisc:8,discountType:'ils',discount:7000,allocBonus:118000,bs:'התקבל'},
+    {id:'l5b',model:'SELECTION KAROQ FL 1498',commit:40,ordered:30,msrp:169990,impDisc:8,discountType:'pct',discount:3,allocBonus:82000,bs:'בתהליך'},
+    {id:'l5c',model:'LUX A3 SEDAN S-LINE 1498',commit:20,ordered:12,msrp:199990,impDisc:7,discountType:'ils',discount:6000,allocBonus:50000,bs:'ממתין'},
+  ]},
+  {id:'s6',num:'EUP-2025-006',date:'2025-06-01',ic:27,dealBonus:140000,notes:'עסקת BYD',lines:[
+    {id:'l6a',model:'COMFORT BYD SEAL U חשמל',commit:40,ordered:35,msrp:199990,impDisc:9,discountType:'pct',discount:3.5,allocBonus:82000,bs:'בתהליך'},
+    {id:'l6b',model:'DM-I BOOST BYD ATTO 2 היברידי 1498',commit:30,ordered:25,msrp:169990,impDisc:9,discountType:'ils',discount:5000,allocBonus:58000,bs:'ממתין'},
+  ]},
+  {id:'s7',num:'EUP-2025-007',date:'2025-07-20',ic:2,dealBonus:155000,notes:'וולוו Q3 2025',lines:[
+    {id:'l7a',model:'CORE XC60 B5 AWD 4X4 1969',commit:25,ordered:20,msrp:324900,impDisc:6,discountType:'ils',discount:10000,allocBonus:97000,bs:'בתהליך'},
+    {id:'l7b',model:'PLUS DARK XC60 B5 AWD 4X4 1969',commit:15,ordered:10,msrp:354900,impDisc:6,discountType:'pct',discount:3,allocBonus:58000,bs:'ממתין'},
+  ]},
+  {id:'s8',num:'EUP-2025-008',date:'2025-09-05',ic:3,dealBonus:200000,notes:'יוניון — קורולה קרוס',lines:[
+    {id:'l8a',model:'ACTIVE COROLLA CROSS היברידי 1798',commit:100,ordered:88,msrp:179990,impDisc:10,discountType:'pct',discount:3.5,allocBonus:128000,bs:'התקבל'},
+    {id:'l8b',model:'SELECT LAND CRUISER סולר 4X4 2755',commit:10,ordered:7,msrp:349990,impDisc:5,discountType:'ils',discount:15000,allocBonus:72000,bs:'בתהליך'},
+  ]},
+];
+
+/* ══ STATE ══ */
+let deals = JSON.parse(localStorage.getItem('ed_v6') || localStorage.getItem('ed_v5') || 'null');
+if (!deals) { deals = JSON.parse(JSON.stringify(SAMPLE)); }
+// migrate
+deals.forEach(d => {
+
+  if(!d.dealNum) d.dealNum = d.num || '';  // fix missing dealNum from old sample data
+});
+
+let updates = JSON.parse(localStorage.getItem('ed_v6_upd') || '[]');
+let pricelist = JSON.parse(localStorage.getItem('ed_pricelist') || '[]');
+const SAMPLE_GOALS = [
+  /* ── 2026 ── */
+  {id:'g2601',ic:2, year:'2026',annualTarget:40, bonusOffered:200000,bonusType:'total',      notes:'בונוס מלא בעמידה ב-100% יעד'},
+  {id:'g2602',ic:3, year:'2026',annualTarget:110,bonusOffered:1500,  bonusType:'per_vehicle',notes:'₪1,500 לרכב — ללא תקרה'},
+  {id:'g2603',ic:4, year:'2026',annualTarget:130,bonusOffered:600000,bonusType:'total',      notes:'80% יעד = 50% בונוס'},
+  {id:'g2604',ic:5, year:'2026',annualTarget:75, bonusOffered:3500,  bonusType:'per_vehicle',notes:'BMW/Mini — ₪3,500 לרכב'},
+  {id:'g2605',ic:6, year:'2026',annualTarget:20, bonusOffered:60000, bonusType:'total',      notes:'יעד מינימלי — תשלום Q4'},
+  {id:'g2606',ic:9, year:'2026',annualTarget:110,bonusOffered:500000,bonusType:'total',      notes:'סקודה/אאודי — תשלום ינואר 2027'},
+  {id:'g2607',ic:11,year:'2026',annualTarget:105,bonusOffered:2000,  bonusType:'per_vehicle',notes:'צ\'רי/ניסאן — לרכב, מינימום 60 רכב'},
+  {id:'g2608',ic:13,year:'2026',annualTarget:130,bonusOffered:520000,bonusType:'total',      notes:'קיה — 75% יעד = זכאות בונוס'},
+  {id:'g2609',ic:17,year:'2026',annualTarget:30, bonusOffered:8000,  bonusType:'per_vehicle',notes:'לנד רובר — ₪8,000 לרכב'},
+  {id:'g2610',ic:27,year:'2026',annualTarget:70, bonusOffered:280000,bonusType:'total',      notes:'BYD — בונוס מלא ב-100% יעד'},
+  {id:'g2611',ic:28,year:'2026',annualTarget:60, bonusOffered:240000,bonusType:'total',      notes:'ג\'יאו/זיקר — תנאים בתהליך'},
+  /* ── 2027 ── */
+  {id:'g2701',ic:2, year:'2027',annualTarget:50, bonusOffered:260000,bonusType:'total',      notes:'גידול 25% — וולוו'},
+  {id:'g2702',ic:3, year:'2027',annualTarget:130,bonusOffered:1800,  bonusType:'per_vehicle',notes:'₪1,800 לרכב'},
+  {id:'g2703',ic:4, year:'2027',annualTarget:160,bonusOffered:780000,bonusType:'total',      notes:'כלמוביל — גידול 23%'},
+  {id:'g2704',ic:5, year:'2027',annualTarget:90, bonusOffered:4000,  bonusType:'per_vehicle',notes:'BMW — ₪4,000 לרכב'},
+  {id:'g2705',ic:6, year:'2027',annualTarget:25, bonusOffered:80000, bonusType:'total',      notes:'לובינסקי — יעד גדל'},
+  {id:'g2706',ic:9, year:'2027',annualTarget:130,bonusOffered:600000,bonusType:'total',      notes:'סקודה/אאודי — שנה שנייה'},
+  {id:'g2707',ic:11,year:'2027',annualTarget:130,bonusOffered:2500,  bonusType:'per_vehicle',notes:'קרסו — ₪2,500 לרכב'},
+  {id:'g2708',ic:13,year:'2027',annualTarget:160,bonusOffered:660000,bonusType:'total',      notes:'קיה — גידול 23%'},
+  {id:'g2709',ic:17,year:'2027',annualTarget:40, bonusOffered:10000, bonusType:'per_vehicle',notes:'לנד רובר — ₪10,000 לרכב'},
+  {id:'g2710',ic:27,year:'2027',annualTarget:100,bonusOffered:420000,bonusType:'total',      notes:'BYD — גידול 43%'},
+  {id:'g2711',ic:28,year:'2027',annualTarget:90, bonusOffered:380000,bonusType:'total',      notes:'ג\'יאו/זיקר — גידול 50%'},
+];
+let targets = (()=>{
+  try {
+    const raw = localStorage.getItem('ed_v7_goals');
+    const parsed = raw ? JSON.parse(raw) : null;
+    if(parsed && parsed.length > 0) return parsed;
+  } catch(e) {}
+  return JSON.parse(JSON.stringify(SAMPLE_GOALS));
+})();
+let curId=null, editLId=null, editGoalId=null, lc=0, selUpdDeal='', updQtys={}, updColl={}, pendingXL=[];
+
+const saveAll = () => {
+  localStorage.setItem('ed_v6', JSON.stringify(deals));
+  localStorage.setItem('ed_v6_upd', JSON.stringify(updates));
+  localStorage.setItem('ed_v7_goals', JSON.stringify(targets));
+  localStorage.setItem('ed_pricelist', JSON.stringify(pricelist));
+};
+const gid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const fmt = n => isNaN(n)||n===null?'—':Math.round(Number(n)).toLocaleString('he-IL');
+const fmtF = n => isNaN(n)?'—':Number(n).toLocaleString('he-IL',{minimumFractionDigits:1,maximumFractionDigits:1});
+const getImp = c => IMP.find(i=>i.c==c);
+
+/* ══ CALCULATIONS ══ */
+function netPurchase(l){ return Math.round((+l.msrp||0)*(1-(+l.impDisc||0)/100)); }
+
+function impDiscILS(l){ return Math.round((+l.msrp||0)*(+l.impDisc||0)/100); }
+
+/* ══ BONUS ══ */
+const dUsed = d => d.lines.reduce((a,l)=>a+(+l.allocBonus||0),0);
+const dRem = d => (+d.dealBonus||0)-dUsed(d);
+function autoDistrib(){
+  const d=deals.find(x=>x.id===curId); if(!d)return;
+  const total=+d.dealBonus||0;
+  const wts=d.lines.map(l=>(+l.ordered||0)||(+l.commit||0));
+  const sumW=wts.reduce((a,b)=>a+b,0)||1;
+  let r=total;
+  d.lines.forEach((l,i)=>{ if(i===d.lines.length-1){l.allocBonus=Math.round(r);}else{const v=Math.round(total*wts[i]/sumW);l.allocBonus=v;r-=v;} });
+  saveAll(); renderDet(d);
+}
+
+/* ══ DEAL STATS ══ */
+const dCommit = d => d.lines.reduce((a,l)=>a+(+l.commit||0),0);
+const dOrdered = d => d.lines.reduce((a,l)=>a+(+l.ordered||0),0);
+const dRemainingQty = d => dCommit(d)-dOrdered(d);
+const dPct = d => { const c=dCommit(d); return c>0?Math.round(dOrdered(d)/c*100):0; };
+
+/* ══ BADGE ══ */
+function bBadge(d){
+  if(!d.lines.length) return '<span class="bg_ bgn">ריק</span>';
+  const ss=d.lines.map(l=>l.bs);
+  if(ss.every(s=>s==='התקבל')) return '<span class="bg_ bgg" title="כל הדגמים בעסקה — הבונוס התקבל">✅ הכל התקבל</span>';
+  if(ss.some(s=>s==='התקבל')) return '<span class="bg_ bgw" title="חלק מהדגמים — הבונוס התקבל, חלק עדיין ממתינים">חלקי ✓/⏳</span>';
+  if(ss.some(s=>s==='בתהליך')) return '<span class="bg_ bgb" title="בקשת זיכוי הוגשה ליבואן, ממתינה לאישור">🔄 בתהליך</span>';
+  return '<span class="bg_ bgn" title="הבונוס עדיין לא נדרש מהיבואן">⏳ ממתין</span>';
+}
+
+/* ══ SORT ══ */
+let sorts={
+  dash:{col:'date',asc:false},
+  deals:{col:'date',asc:false},
+  updhist:{col:'date',asc:false},
+};
+function clickSort(tbl,col){
+  if(sorts[tbl].col===col) sorts[tbl].asc=!sorts[tbl].asc;
+  else { sorts[tbl].col=col; sorts[tbl].asc=true; }
+  if(tbl==='dash') renderDash();
+  else if(tbl==='deals') renderDeals();
+  else if(tbl==='updhist') renderUpdateContent();
+}
+function sortHdr(tbl,col,lbl){
+  const s=sorts[tbl]||{col:'',asc:true};
+  const arr=s.col===col?(s.asc?' ↑':' ↓'):'';
+  return `<th class="sortable" onclick="clickSort('${tbl}','${col}')">${lbl}${arr}</th>`;
+}
+function sortedDeals(tbl){
+  const s=sorts[tbl];
+  const getV=d=>{
+    switch(s.col){
+      case 'num': return d.dealNum||'';
+      case 'date': return d.date||'';
+      case 'imp': return getImp(d.ic)?.n||'';
+      case 'commit': return dCommit(d);
+      case 'ordered': return dOrdered(d);
+      case 'rem': return dRemainingQty(d);
+      case 'pct': return dPct(d);
+      case 'bonus': return +d.dealBonus||0;
+      case 'brem': return dRem(d);
+      case 'used': return dUsed(d);
+      case 'status': return d.lines.filter(l=>l.bs==='התקבל').length*100 + d.lines.filter(l=>l.bs==='בתהליך').length*10 + d.lines.length;
+      case 'lines': return d.lines.length;
+      case 'ic': return +d.ic||0;
+      case 'notes': return d.notes||'';
+      default: return d[s.col]||'';
+    }
+  };
+  return [...deals].sort((a,b)=>{const av=getV(a),bv=getV(b);if(av===bv)return 0;return s.asc?(av>bv?1:-1):(av<bv?1:-1);});
+}
+
+/* ══ IMPORTER FILTER DROPDOWN ══ */
+function populateFilterDropdowns(){
+  ['dash-filter','deals-filter'].forEach(id=>{
+    const el=document.getElementById(id); if(!el)return;
+    const cur=el.value;
+    el.innerHTML='<option value="">כל היבואנים</option>';
+    [...new Set(deals.map(d=>d.ic))].forEach(ic=>{
+      const imp=getImp(ic);
+      el.innerHTML+=`<option value="${ic}">${imp?imp.n:'קוד '+ic}</option>`;
+    });
+    el.value=cur;
+  });
+}
+
+/* ══ PAGES ══ */
+function showPage(p){
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
+  document.getElementById('page-'+p).classList.add('on');
+  const labels={dash:'לוח',deals:'עסקאות',goals:'יעדים',update:'עדכון',users:'משתמשים',report:'דוחות'};
+  document.querySelectorAll('.tab').forEach(t=>{ if(t.textContent.includes(labels[p]))t.classList.add('on'); });
+  const fns={dash:renderDash,deals:renderDeals,goals:renderGoals,update:renderUpdatePage,users:renderUsers,report:renderReport};
+  fns[p]?.();
+}
+
+/* ══ DASHBOARD ══ */
+function renderDash(){
+  populateFilterDropdowns();
+  const filt=document.getElementById('dash-filter')?.value||'';
+  const filtered=filt?deals.filter(d=>d.ic==filt):deals;
+
+  const tc=filtered.reduce((s,d)=>s+dCommit(d),0);
+  const to=filtered.reduce((s,d)=>s+dOrdered(d),0);
+  const tB=filtered.reduce((s,d)=>s+(+d.dealBonus||0),0);
+  const tAlloc=filtered.reduce((s,d)=>s+dUsed(d),0);
+  const tRecv=filtered.reduce((s,d)=>s+d.lines.filter(l=>l.bs==='התקבל').reduce((a,l)=>a+(+l.allocBonus||0),0),0);
+  const tNet=filtered.reduce((s,d)=>s+d.lines.reduce((a,l)=>a+netPurchase(l)*(+l.ordered||0),0),0);
+  const pct=tc>0?Math.round(to/tc*100):0;
+
+  document.getElementById('kgrid').innerHTML=`
+    <div class="kc cg"><div class="kl">סה״כ התחייבות</div><div class="kv">${fmt(tc)}</div><div class="ks">כלי רכב</div></div>
+    <div class="kc cs"><div class="kl">שולם/הוזמן</div><div class="kv">${fmt(to)}</div><div class="ks">${pct}% ביצוע</div></div>
+    <div class="kc cw"><div class="kl">יתרה להזמנה</div><div class="kv">${fmt(tc-to)}</div><div class="ks">כלי רכב</div></div>
+    <div class="kc cg"><div class="kl">בונוס עסקאות</div><div class="kv" style="font-size:1rem">₪${fmt(tB)}</div><div class="ks">מהיבואנים</div></div>
+    <div class="kc"><div class="kl">בונוס מחולק</div><div class="kv" style="font-size:1rem">₪${fmt(tAlloc)}</div></div>
+    <div class="kc cs"><div class="kl">בונוס שהתקבל</div><div class="kv" style="font-size:1rem">₪${fmt(tRecv)}</div><div class="ks">זיכוי רטרואקטיבי</div></div>
+    <div class="kc"><div class="kl">שווי מלאי שהוזמן</div><div class="kv" style="font-size:.92rem">₪${fmt(tNet)}</div><div class="ks">מחיר עסקה×כמות</div></div>
+    <div class="kc"><div class="kl">עסקאות</div><div class="kv">${filtered.length}</div></div>
+  `;
+
+  /* table header with sort */
+  document.getElementById('dash-hdr').innerHTML=[
+    sortHdr('dash','num','מס׳ עסקה'),
+    sortHdr('dash','date','תאריך'),
+    sortHdr('dash','imp','יבואן'),
+    sortHdr('dash','commit','התחייבות'),
+    sortHdr('dash','ordered','שולם/הוזמן'),
+    sortHdr('dash','rem','יתרה'),
+    sortHdr('dash','pct','ביצוע'),
+    sortHdr('dash','bonus','בונוס עסקה'),
+    sortHdr('dash','used','מחולק'),
+    sortHdr('dash','brem','יתרה לחלוקה'),
+    sortHdr('dash','status','סטטוס'),
+    '<th></th>'
+  ].join('');
+
+  const tb=document.getElementById('dash-tb');
+  if(!filtered.length){tb.innerHTML='<tr><td colspan="12" style="text-align:center;color:var(--text3);padding:3rem">אין עסקאות</td></tr>';return;}
+  tb.innerHTML=sortedDeals('dash').filter(d=>!filt||d.ic==filt).map(d=>{
+    const tc2=dCommit(d),to2=dOrdered(d),p2=dPct(d);
+    const db=+d.dealBonus||0,u=dUsed(d),r=dRem(d);
+    const col=p2>=100?'var(--ok)':p2>=70?'var(--warn)':'#94A3B8';
+    const imp=getImp(d.ic);
+    return`<tr style="cursor:pointer" onclick="openDetail('${d.id}')">
+      <td><strong style="color:var(--navy);font-weight:700">${d.dealNum}</strong></td>
+      <td>${d.date}</td>
+      <td style="font-size:.75rem;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${imp?imp.n:'קוד '+d.ic}</td>
+      <td style="text-align:center">${tc2}</td>
+      <td style="text-align:center"><span style="color:var(--ok);font-weight:600">${to2}</span></td>
+      <td style="text-align:center;color:${tc2-to2>0?'var(--warn)':'var(--ok)'}">${tc2-to2}</td>
+      <td><div class="pb"><div class="pbr"><div class="pbf" style="width:${Math.min(p2,100)}%;background:${col}"></div></div><span class="pbv">${p2}%</span></div></td>
+      <td style="text-align:center;color:var(--gold)">₪${fmt(db)}</td>
+      <td style="text-align:center">₪${fmt(u)}</td>
+      <td style="text-align:center;color:${Math.abs(r)<1?'var(--ok)':r>0?'var(--warn)':'var(--err)'}">₪${fmt(r)}</td>
+      <td>${bBadge(d)}</td>
+      <td><button class="btn bic btn-sm" onclick="event.stopPropagation();delDeal('${d.id}')">🗑</button></td>
+    </tr>`;
+  }).join('');
+
+  /* importer breakdown */
+  const byImp={};
+  deals.forEach(d=>{
+    const imp=getImp(d.ic),k=d.ic,name=imp?imp.n:'קוד '+d.ic;
+    if(!byImp[k])byImp[k]={name,cnt:0,commit:0,ordered:0,bonus:0};
+    byImp[k].cnt++;byImp[k].commit+=dCommit(d);byImp[k].ordered+=dOrdered(d);byImp[k].bonus+=(+d.dealBonus||0);
+  });
+  const rows=Object.values(byImp).sort((a,b)=>b.commit-a.commit);
+  const maxC=Math.max(...rows.map(r=>r.commit),1);
+  document.getElementById('imp-break').innerHTML=rows.map(r=>`
+    <div class="imp-row"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500" title="${r.name}">${r.name}</span>
+    <span style="text-align:center;font-weight:600;color:var(--gold2)">${r.cnt}</span>
+    <span style="text-align:center">${r.commit}</span>
+    <span style="text-align:center;color:var(--ok)">${r.ordered}</span>
+    <span style="text-align:center;font-size:.71rem">₪${fmt(r.bonus)}</span></div>
+    <div class="imp-bar-wrap"><div class="imp-bar"><div class="imp-bar-fill" style="width:${Math.round(r.commit/maxC*100)}%"></div></div></div>
+  `).join('');
+
+  /* bonus status */
+  const sc={ממתין:0,בתהליך:0,התקבל:0,'לא זכאי':0};
+  const sb={ממתין:0,בתהליך:0,התקבל:0,'לא זכאי':0};
+  deals.forEach(d=>d.lines.forEach(l=>{sc[l.bs]=(sc[l.bs]||0)+1;sb[l.bs]=(sb[l.bs]||0)+(+l.allocBonus||0);}));
+  const totL=Object.values(sc).reduce((a,b)=>a+b,0)||1;
+  const sdef=[{k:'התקבל',lbl:'✅ התקבל',cls:'bgg'},{k:'בתהליך',lbl:'🔄 בתהליך',cls:'bgb'},{k:'ממתין',lbl:'⏳ ממתין',cls:'bgn'},{k:'לא זכאי',lbl:'❌ לא זכאי',cls:'bgd'}];
+  document.getElementById('bon-status').innerHTML=`
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin-bottom:.9rem">
+      ${sdef.map(s=>`<div style="background:var(--card2);border:1px solid var(--bdr);border-radius:var(--r);padding:.6rem .85rem">
+        <div class="bg_ ${s.cls}" style="margin-bottom:.3rem;font-size:.68rem">${s.lbl}</div>
+        <div style="font-size:1.25rem;font-weight:700">${sc[s.k]||0} <span style="font-size:.72rem;color:var(--text3)">שורות</span></div>
+        <div style="font-size:.73rem;color:var(--text2)">₪${fmt(sb[s.k]||0)}</div>
+      </div>`).join('')}
+    </div>
+    <div style="background:var(--navy3);border-radius:4px;overflow:hidden;height:9px;display:flex;margin-bottom:.4rem">
+      ${sdef.map(s=>{const p2=Math.round((sc[s.k]||0)/totL*100);const cols={'התקבל':'var(--ok)','בתהליך':'#7DAFCC','ממתין':'var(--text3)','לא זכאי':'var(--err)'};return`<div style="width:${p2}%;background:${cols[s.k]}" title="${s.lbl}: ${p2}%"></div>`;}).join('')}
+    </div>
+    <div style="font-size:.7rem;color:var(--text3);text-align:center">${totL} שורות סה״כ</div>
+  `;
+}
+
+/* ══ DEALS LIST ══ */
+function renderDeals(){
+  populateFilterDropdowns();
+  const filt=document.getElementById('deals-filter')?.value||'';
+  const srch=(document.getElementById('deals-search')?.value||'').trim().toLowerCase();
+  const filtered=deals.filter(d=>{
+    if(filt && d.ic!=filt) return false;
+    if(srch && !(d.dealNum||d.num||'').toLowerCase().includes(srch)) return false;
+    return true;
+  });
+
+  document.getElementById('deals-hdr').innerHTML=[
+    sortHdr('deals','num','מס׳ עסקה'),
+    sortHdr('deals','date','תאריך'),
+    sortHdr('deals','ic','קוד'),
+    sortHdr('deals','imp','יבואן'),
+    sortHdr('deals','lines','דגמים'),
+    sortHdr('deals','commit','התחייבות'),
+    sortHdr('deals','ordered','שולם/הוזמן'),
+    sortHdr('deals','bonus','בונוס עסקה'),
+    sortHdr('deals','used','מחולק'),
+    sortHdr('deals','brem','יתרה לחלוקה'),
+    sortHdr('deals','status','סטטוס'),
+    '<th>פעולות</th>'
+  ].join('');
+
+  const tb=document.getElementById('deals-tb');
+  if(!filtered.length){tb.innerHTML='<tr><td colspan="12" style="text-align:center;color:var(--text3);padding:3rem">אין עסקאות</td></tr>';return;}
+  tb.innerHTML=sortedDeals('deals').filter(d=>!filt||d.ic==filt).map(d=>{
+    const tc=dCommit(d),to=dOrdered(d),db=+d.dealBonus||0,u=dUsed(d),r=dRem(d);
+    const imp=getImp(d.ic);
+    return`<tr style="cursor:pointer" onclick="openDetail('${d.id}')">
+      <td><strong style="color:var(--navy);font-weight:700">${d.dealNum}</strong></td>
+      <td>${d.date}</td><td>${d.ic}</td>
+      <td style="font-size:.75rem">${imp?imp.n:d.ic}</td>
+      <td style="text-align:center">${d.lines.length}</td>
+      <td style="text-align:center">${tc}</td>
+      <td style="text-align:center"><span style="color:var(--ok)">${to}</span></td>
+      <td style="text-align:center;color:var(--gold)">₪${fmt(db)}</td>
+      <td style="text-align:center">₪${fmt(u)}</td>
+      <td style="text-align:center;color:${Math.abs(r)<1?'var(--ok)':r>0?'var(--warn)':'var(--err)'}">₪${fmt(r)}</td>
+      <td>${bBadge(d)}</td>
+      <td style="display:flex;gap:4px">
+        <button class="btn bic btn-sm" onclick="event.stopPropagation();openDetail('${d.id}')">🔍</button>
+        <button class="btn bic btn-sm" onclick="event.stopPropagation();exportDeal('${d.id}')">📥</button>
+        <button class="btn bic btn-sm" onclick="event.stopPropagation();delDeal('${d.id}')">🗑</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+/* ══ DEAL DETAIL ══ */
+function openDetail(id){
+  curId=id;
+  const d=deals.find(x=>x.id===id); if(!d)return;
+  const imp=getImp(d.ic);
+  const tc=dCommit(d),to=dOrdered(d),pct=dPct(d);
+  const db=+d.dealBonus||0;
+  const col=pct>=100?'var(--ok)':pct>=70?'var(--warn)':'#94A3B8';
+  const tNet=d.lines.reduce((a,l)=>a+netPurchase(l)*(+l.ordered||0),0);
+  const tMSRPOrd=d.lines.reduce((a,l)=>a+(+l.msrp||0)*(+l.ordered||0),0);
+  const avgDisc=tMSRPOrd>0?((tMSRPOrd-tNet)/tMSRPOrd*100):0;
+
+  document.getElementById('dhdr').innerHTML=`
+    <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:.65rem;align-items:flex-start">
+      <div>
+        <h2 style="color:var(--gold2);margin-bottom:.1rem">עסקה ${d.dealNum}</h2>
+        <div style="color:var(--text2);font-size:.83rem">${imp?imp.n:'קוד '+d.ic}</div>
+        ${d.notes?`<div style="color:var(--text3);font-size:.72rem;margin-top:.15rem">${d.notes}</div>`:''}
+      </div>
+      <div style="display:flex;align-items:center;gap:7px">
+        <div class="pbr" style="width:72px"><div class="pbf" style="width:${Math.min(pct,100)}%;background:${col}"></div></div>
+        <span style="font-size:.79rem;color:var(--text2)">${pct}% ביצוע</span>
+      </div>
+    </div>
+    <div class="dmeta">
+      <div class="dmi"><span class="dml">תאריך</span><span class="dmv">${d.date}</span></div>
+      <div class="dmi"><span class="dml">יבואן</span><span class="dmv">${d.ic}</span></div>
+      <div class="dmi"><span class="dml">התחייבות</span><span class="dmv" style="color:var(--navy)">${fmt(tc)}</span></div>
+      <div class="dmi"><span class="dml">שולם/הוזמן</span><span class="dmv" style="color:var(--ok)">${fmt(to)}</span></div>
+      <div class="dmi"><span class="dml">יתרה</span><span class="dmv" style="color:${tc-to>0?'var(--warn)':'var(--ok)'}">${fmt(tc-to)}</span></div>
+    </div>
+    <div class="bb-grid">
+      <div class="bbi"><div class="bbi-l">בונוס עסקה כולל</div><div class="bbi-v">₪${fmt(db)}</div></div>
+      <div class="bbi"><div class="bbi-l">בונוס מחולק</div><div class="bbi-v">₪${fmt(dUsed(d))}</div></div>
+      <div class="bbi" style="border-color:${Math.abs(dRem(d))<1?'rgba(46,204,138,.4)':dRem(d)>0?'rgba(240,160,48,.4)':'rgba(224,85,85,.4)'}">
+        <div class="bbi-l">יתרה לחלוקה</div>
+        <div class="bbi-v" style="color:${Math.abs(dRem(d))<1?'var(--ok)':dRem(d)>0?'var(--warn)':'var(--err)'}">₪${fmt(dRem(d))}</div>
+      </div>
+      <div class="bbi"><div class="bbi-l">שווי מלאי שהוזמן</div><div class="bbi-v" style="font-size:.8rem">₪${fmt(tNet)}</div></div>
+      <div class="bbi"><div class="bbi-l">ממוצע הנחה יורודרייב</div><div class="bbi-v">${fmtF(avgDisc)}%</div></div>
+    </div>
+  `;
+  renderDet(d);
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('on'));
+  document.getElementById('page-detail').classList.add('on');
+}
+
+function renderDet(d){
+  const tb=document.getElementById('det-tb'),tf=document.getElementById('det-tf');
+  const db=+d.dealBonus||0, u=dUsed(d), r=dRem(d);
+  document.getElementById('bbal-total').textContent='₪'+fmt(db);
+  document.getElementById('bbal-used').textContent='₪'+fmt(u);
+  document.getElementById('bbal-rem').textContent='₪'+fmt(r);
+  document.getElementById('bbal').className='bbal '+(Math.abs(r)<1?'ok':r>0?'under':'over');
+
+  if(!d.lines.length){tb.innerHTML='<tr><td colspan="14" style="text-align:center;color:var(--text3);padding:3rem">אין דגמים</td></tr>';tf.innerHTML='';return;}
+
+  tb.innerHTML=d.lines.map(l=>{
+    const rem=(+l.commit||0)-(+l.ordered||0);
+    const pct=l.commit>0?Math.round((+l.ordered||0)/l.commit*100):0;
+    const col=pct>=100?'var(--ok)':pct>=70?'var(--warn)':'#94A3B8';
+    const msrp=+l.msrp||0, netP=netPurchase(l);
+    const aBonus=+l.allocBonus||0, bonusPct=db>0?aBonus/db*100:0;
+    const bsCol=l.bs==='התקבל'?'var(--ok)':l.bs==='בתהליך'?'var(--warn)':l.bs==='לא זכאי'?'var(--err)':'var(--text3)';
+    return`<tr>
+      <td style="font-size:.73rem;max-width:165px">${l.model}</td>
+      <td style="text-align:center;font-weight:600">${l.commit}</td>
+      <td style="text-align:center"><span style="color:var(--ok);font-weight:600">${l.ordered||0}</span></td>
+      <td style="text-align:center;color:${rem>0?'var(--warn)':'var(--ok)'};font-weight:600">${rem}</td>
+      <td><div class="pb"><div class="pbr"><div class="pbf" style="width:${Math.min(pct,100)}%;background:${col}"></div></div><span class="pbv">${pct}%</span></div></td>
+      <td><input class="tdi" type="number" value="${msrp||''}" placeholder="0" onchange="updLine('${l.id}','msrp',this.value)" style="min-width:105px;font-weight:600"></td>
+      <td>
+        <div style="display:flex;align-items:center;gap:3px">
+          <input class="tdi" type="number" value="${+l.impDisc||''}" placeholder="0" min="0" max="50" step=".5"
+            onchange="updLine('${l.id}','impDisc',this.value)" style="min-width:58px">
+          <span style="font-size:.68rem;color:var(--text3);font-weight:700">%</span>
+        </div>
+      </td>
+      <td>
+        <div style="display:flex;align-items:center;gap:3px">
+          <input class="tdi" type="number" value="${impDiscILS(l)||''}" placeholder="0" step="100"
+            onchange="updImpDiscILS('${l.id}',this.value)" style="min-width:80px;color:var(--ok);font-weight:700">
+          <span style="font-size:.68rem;color:var(--text3);font-weight:700">₪</span>
+        </div>
+      </td>
+      <td style="text-align:center;font-weight:700;color:var(--ok)">${msrp>0?'&#8362;'+fmt(netP):'—'}</td>
+      <td><input class="tdi" type="number" value="${aBonus||''}" placeholder="0" onchange="updBonus('${l.id}',this.value)" style="min-width:95px;color:var(--gold);font-weight:700"></td>
+      <td style="text-align:center;color:var(--text3);font-size:.71rem">${db>0?fmtF(bonusPct)+'%':'—'}</td>
+      <td>
+        <select onchange="updBS('${l.id}',this.value)" style="background:transparent;border:1px solid var(--bdr2);color:${bsCol};font-size:.68rem;padding:3px 5px;border-radius:18px;cursor:pointer;font-family:inherit;font-weight:600;min-width:88px">
+          ${['ממתין','בתהליך','התקבל','לא זכאי'].map(s=>`<option value="${s}" ${l.bs===s?'selected':''}>${s==='התקבל'?'✅ '+s:s==='בתהליך'?'🔄 '+s:s==='ממתין'?'⏳ '+s:'❌ '+s}</option>`).join('')}
+        </select>
+      </td>
+      <td><button class="btn bd btn-sm" onclick="delLine('${l.id}')">הסר</button></td>
+    </tr>`;
+  }).join('');
+
+  const totC=d.lines.reduce((a,l)=>a+(+l.commit||0),0);
+  const totO=d.lines.reduce((a,l)=>a+(+l.ordered||0),0);
+  const totMSRP=d.lines.reduce((a,l)=>a+(+l.msrp||0)*l.commit,0);
+  const totNet=d.lines.reduce((a,l)=>a+netPurchase(l)*l.commit,0);
+  const totImpDiscILS=d.lines.reduce((a,l)=>a+impDiscILS(l)*l.commit,0);
+  const avgID=totMSRP>0?((totMSRP-totNet)/totMSRP*100):0;
+  const totAlloc=dUsed(d);
+  tf.innerHTML=`<tr style="font-size:.76rem">
+    <td>סה״כ</td><td style="text-align:center">${totC}</td>
+    <td style="text-align:center;color:var(--ok)">${totO}</td>
+    <td style="text-align:center;color:${totC-totO>0?'var(--warn)':'var(--ok)'}">${totC-totO}</td>
+    <td></td>
+    <td style="text-align:center;font-size:.71rem">₪${fmt(totMSRP)}</td>
+    <td style="text-align:center;color:var(--ok)">${fmtF(avgID)}%</td>
+    <td style="text-align:center;color:var(--ok)">₪${fmt(totNet)}</td>
+    <td style="text-align:center">₪${fmt(totCustDisc)}</td>
+    <td></td>
+    <td style="text-align:center;color:${Math.abs(db-totAlloc)<1?'var(--ok)':'var(--warn)'}">
+      ₪${fmt(totAlloc)}<br><span style="font-size:.64rem;color:var(--text3)">${Math.abs(db-totAlloc)<1?'✅ מאוזן':'יתרה:₪'+fmt(db-totAlloc)}</span>
+    </td>
+    <td style="text-align:center;color:var(--gold2)">100%</td>
+    <td colspan="2"></td>
+  </tr>`;
+}
+
+function updImpDiscILS(lid,val){
+  const d=deals.find(x=>x.id===curId); const l=d?.lines.find(x=>x.id===lid); if(!l)return;
+  const msrp=+l.msrp||0; const ils=parseFloat(val)||0;
+  l.impDisc = msrp>0 ? Math.round(ils/msrp*1000)/10 : 0;
+  saveAll(); renderDet(d);
+}
+function updLine(lid,field,val){ const d=deals.find(x=>x.id===curId); const l=d?.lines.find(x=>x.id===lid); if(!l)return; l[field]=parseFloat(val)||0; saveAll(); renderDet(d); }
+function updBonus(lid,val){ const d=deals.find(x=>x.id===curId); const l=d?.lines.find(x=>x.id===lid); if(!l)return; l.allocBonus=parseFloat(val)||0; saveAll(); renderDet(d); }
+function updBS(lid,val){ const d=deals.find(x=>x.id===curId); const l=d?.lines.find(x=>x.id===lid); if(!l)return; l.bs=val; saveAll(); renderDet(d); }
+
+/* ══ UPDATE ORDERS PAGE ══ */
+function renderUpdatePage(){
+  const sel=document.getElementById('upd-deal-sel');
+  sel.innerHTML='<option value="">-- בחר עסקה --</option>'+
+    deals.map(d=>{ const imp=getImp(d.ic),rem=dRemainingQty(d); return`<option value="${d.id}">${d.dealNum} | ${imp?imp.n:'קוד '+d.ic} | יתרה: ${rem}</option>`; }).join('');
+  sel.value=selUpdDeal;
+  document.getElementById('upd-date').value=new Date().toISOString().slice(0,10);
+  renderUpdateContent();
+}
+
+function selectUpdDeal(id){
+  selUpdDeal=id; updQtys={}; updColl={};
+  renderUpdateContent();
+}
+
+function renderUpdateContent(){
+  const content=document.getElementById('upd-content');
+  const histDiv=document.getElementById('upd-history');
+  if(!selUpdDeal){content.innerHTML='<div style="text-align:center;color:var(--text3);padding:3rem">בחר עסקה מהרשימה</div>';histDiv.innerHTML='';return;}
+  const d=deals.find(x=>x.id===selUpdDeal); if(!d)return;
+  const imp=getImp(d.ic);
+  const tc=dCommit(d),to=dOrdered(d);
+
+  content.innerHTML=`
+    <div class="upd-strip">
+      <strong style="color:var(--navy);font-weight:700">${d.dealNum}</strong>
+      <span>יבואן: ${imp?imp.n:d.ic}</span>
+      <span>תאריך עסקה: ${d.date}</span>
+      <span>התחייבות: <strong>${tc}</strong></span>
+      <span>שולם/הוזמן: <strong style="color:var(--ok)">${to}</strong></span>
+      <span>יתרה: <strong style="color:${tc-to>0?'var(--warn)':'var(--ok)'}">${tc-to}</strong></span>
+    </div>
+    <div class="tw" style="margin-bottom:1rem">
+      <table>
+        <thead><tr>
+          <th>דגם</th>
+          <th>כמות התחייבות</th>
+          <th>שולם/הוזמן עד כה</th>
+          <th>יתרה</th>
+          <th>כמות לעדכון (= שולם)</th>
+          <th>התקבל? (כן/לא)</th>
+        </tr></thead>
+        <tbody>
+          ${d.lines.map(l=>{
+            const rem=(+l.commit||0)-(+l.ordered||0);
+            return`<tr>
+              <td style="font-size:.74rem">${l.model}</td>
+              <td style="text-align:center">${l.commit}</td>
+              <td style="text-align:center;color:var(--ok);font-weight:600">${l.ordered||0}</td>
+              <td style="text-align:center;color:${rem>0?'var(--warn)':'var(--ok)'}"><strong>${rem}</strong></td>
+              <td style="text-align:center">
+                <input type="number" class="upd-qty" min="0" max="${rem}" placeholder="0"
+                  id="uq_${l.id}" value="${updQtys[l.id]||''}"
+                  onchange="updQtys['${l.id}']=parseInt(this.value)||0">
+              </td>
+              <td style="text-align:center">
+                <label class="coll-tog">
+                  <input type="checkbox" id="uc_${l.id}" ${updColl[l.id]?'checked':''}
+                    onchange="updColl['${l.id}']=this.checked">
+                  <span style="font-size:.77rem;color:var(--text2)">${updColl[l.id]?'כן ✅':'לא'}</span>
+                </label>
+              </td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:.6rem">
+      <button class="btn bs_" onclick="updQtys={};updColl={};renderUpdateContent()">איפוס</button>
+      <button class="btn bp" onclick="submitUpdate()">💾 עדכן עסקה</button>
+    </div>
+  `;
+
+  /* history */
+  const dealUpds=updates.filter(u=>u.dealId===selUpdDeal);
+  const histItems=dealUpds.flatMap(u=>u.items.map(i=>({...i,batchDate:u.date,src:u.source||'ידני'})));
+  if(histItems.length){
+    histDiv.innerHTML=`
+      <div class="sh" style="margin-top:1.4rem"><div class="st">היסטוריית עדכונים לעסקה זו</div></div>
+      <div class="tw">
+        <table><thead><tr>
+          ${sortHdr('updhist','batchDate','תאריך')}
+          <th>דגם</th>
+          ${sortHdr('updhist','qty','כמות שנרכשה')}
+          <th>התקבל</th>
+          <th>מקור</th>
+        </tr></thead>
+        <tbody>
+          ${[...histItems].sort((a,b)=>{
+            const s=sorts.updhist;
+            const av=a[s.col]??'',bv=b[s.col]??'';
+            return s.asc?(av>bv?1:-1):(av<bv?1:-1);
+          }).map(i=>`<tr>
+            <td>${i.batchDate||i.date||''}</td>
+            <td style="font-size:.73rem">${i.model||''}</td>
+            <td style="text-align:center;font-weight:600;color:var(--ok)">${i.qty}</td>
+            <td style="text-align:center">${i.collected?'<span class="bg_ bgg">✅ כן</span>':'<span class="bg_ bgn">לא</span>'}</td>
+            <td style="text-align:center;font-size:.72rem;color:var(--text3)">${i.src==='excel'?'📊 אקסל':'✋ ידני'}</td>
+          </tr>`).join('')}
+        </tbody></table>
+      </div>`;
+  } else {
+    histDiv.innerHTML='<div style="color:var(--text3);font-size:.8rem;padding:.9rem 0">אין היסטוריית עדכונים לעסקה זו</div>';
+  }
+}
+
+function submitUpdate(){
+  const d=deals.find(x=>x.id===selUpdDeal); if(!d){alert('בחר עסקה');return;}
+  const date=document.getElementById('upd-date').value||new Date().toISOString().slice(0,10);
+  const items=[];
+  d.lines.forEach(l=>{
+    const qty=parseInt(updQtys[l.id])||0; if(qty<=0)return;
+    const collected=!!updColl[l.id];
+    l.ordered=(+l.ordered||0)+qty;
+    items.push({lineId:l.id,model:l.model,qty,collected,date});
+  });
+  if(!items.length){alert('נא להזין לפחות כמות אחת גדולה מ-0');return;}
+  updates.push({id:gid(),dealId:selUpdDeal,dealNum:d.dealNum,date,source:'ידני',items});
+  saveAll(); updQtys={}; updColl={};
+  renderUpdateContent(); renderDash();
+  alert(`✅ עודכנו ${items.length} דגמים בהצלחה`);
+}
+
+/* ══ EXCEL UPLOAD ══ */
+function handleExcel(evt){
+  const file=evt.target.files[0]; if(!file)return;
+  evt.target.value='';
+  const reader=new FileReader();
+  reader.onload=e=>{
+    const wb=XLSX.read(e.target.result,{type:'binary'});
+    const ws=wb.Sheets[wb.SheetNames[0]];
+    const rows=XLSX.utils.sheet_to_json(ws,{defval:''});
+    previewExcel(rows);
+  };
+  reader.readAsBinaryString(file);
+}
+
+function previewExcel(rows){
+  pendingXL=[];
+  const preview=[];
+  rows.forEach(row=>{
+    const dealNum=String(row['מספר עסקה']||'').trim();
+    const modelS=String(row['שם דגם']||row['דגם']||'').trim();
+    const qty=parseInt(row['כמות'||row['כמות שנרכשה']])||parseInt(row['כמות שנרכשה'])||0;
+    const collStr=String(row['התקבל']||'לא').trim().toLowerCase();
+    const collected=collStr==='כן'||collStr==='yes'||collStr==='true';
+    const date=row['תאריך']?String(row['תאריך']):new Date().toISOString().slice(0,10);
+    if(!dealNum||!modelS||!qty){preview.push({ok:false,msg:`שורה ריקה: עסקה=${dealNum||'?'} דגם=${modelS||'?'}`});return;}
+    const deal=deals.find(d=>d.dealNum===dealNum);
+    if(!deal){preview.push({ok:false,dealNum,model:modelS,qty,collected,date,msg:`עסקה "${dealNum}" לא נמצאה`});return;}
+    const line=deal.lines.find(l=>l.model.toLowerCase().includes(modelS.toLowerCase())||modelS.toLowerCase().split(' ').some(w=>w.length>3&&l.model.toLowerCase().includes(w)));
+    if(!line){preview.push({ok:false,dealNum,model:modelS,qty,collected,date,msg:`דגם "${modelS}" לא נמצא`});return;}
+    pendingXL.push({dealId:deal.id,lineId:line.id,dealNum,model:line.model,qty,collected,date});
+    preview.push({ok:true,dealNum,model:line.model,qty,collected,date});
+  });
+  document.getElementById('xl-preview').innerHTML=`
+    <div style="margin-bottom:.75rem;font-size:.8rem;color:var(--text2)">${preview.length} שורות בקובץ | ${pendingXL.length} תקינות | ${preview.length-pendingXL.length} שגיאות</div>
+    <div class="tw" style="max-height:280px;overflow-y:auto">
+      <table><thead><tr><th>סטטוס</th><th>עסקה</th><th>דגם</th><th>כמות</th><th>התקבל</th><th>תאריך</th></tr></thead>
+      <tbody>${preview.map(r=>`<tr>
+        <td>${r.ok?'✅':'❌ '+r.msg}</td>
+        <td>${r.dealNum||''}</td>
+        <td style="font-size:.72rem">${r.ok?r.model:(r.model||'')}</td>
+        <td style="text-align:center">${r.qty||''}</td>
+        <td style="text-align:center">${r.collected?'כן':'לא'}</td>
+        <td>${r.date||''}</td>
+      </tr>`).join('')}</tbody></table>
+    </div>
+  `;
+  document.getElementById('mo-xl').classList.add('on');
+}
+
+function applyExcelUpdate(){
+  if(!pendingXL.length){alert('אין שורות תקינות לעדכון');return;}
+  // Group by deal
+  const byDeal={};
+  pendingXL.forEach(item=>{
+    if(!byDeal[item.dealId])byDeal[item.dealId]={dealNum:item.dealNum,items:[]};
+    byDeal[item.dealId].items.push(item);
+  });
+  Object.entries(byDeal).forEach(([dealId,batch])=>{
+    const deal=deals.find(d=>d.id===dealId); if(!deal)return;
+    batch.items.forEach(item=>{
+      const line=deal.lines.find(l=>l.id===item.lineId); if(!line)return;
+      line.ordered=(+line.ordered||0)+item.qty;
+    });
+    updates.push({id:gid(),dealId,dealNum:batch.dealNum,date:new Date().toISOString().slice(0,10),source:'excel',items:batch.items.map(i=>({lineId:i.lineId,model:i.model,qty:i.qty,collected:i.collected,date:i.date}))});
+  });
+  saveAll(); closeM('mo-xl'); pendingXL=[];
+  renderDash(); if(selUpdDeal) renderUpdateContent();
+  alert(`✅ עודכנו ${pendingXL.length||'כל'} הרכבים בהצלחה`);
+}
+
+/* ══ EXCEL EXPORT ══ */
+function exportDeal(id){
+  const d=deals.find(x=>x.id===id); if(!d)return;
+  const imp=getImp(d.ic);
+  const rows=d.lines.map(l=>({
+    'דגם':l.model,'כמות התחייבות':l.commit,'שולם/הוזמן':l.ordered||0,
+    'יתרה':(l.commit||0)-(l.ordered||0),
+    'מחיר צרכן':l.msrp||0,'הנחה יורודרייב%':l.impDisc||0,
+    'מחיר עסקה':netPurchase(l),
+    'הנחה (₪)':impDiscILS(l),'מחיר עסקה':netPurchase(l),
+    'בונוס מוקצה':l.allocBonus||0,'סטטוס בונוס':l.bs,
+  }));
+  const ws=XLSX.utils.json_to_sheet(rows);
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,d.dealNum);
+  XLSX.writeFile(wb,`${d.dealNum}.xlsx`);
+}
+
+function downloadTemplate(){
+  const ws=XLSX.utils.aoa_to_sheet([
+    ['מספר עסקה','שם דגם','כמות שנרכשה','התקבל','תאריך'],
+    ['EUP-2025-001','URBAN LONG SPORTAGE HEV',10,'כן','2025-03-15'],
+    ['EUP-2025-002','NOBLE TIGGO 4 PRO',5,'לא','2025-03-15'],
+  ]);
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,'עדכון הזמנות');
+  XLSX.writeFile(wb,'תבנית_עדכון_הזמנות.xlsx');
+}
+
+/* ══ NEW DEAL MODAL ══ */
+function openNew(){
+  const sel=document.getElementById('nd-imp');
+  sel.innerHTML='<option value="">-- בחר יבואן --</option>'+IMP.map(i=>`<option value="${i.c}">(${i.c}) ${i.n}</option>`).join('');
+  document.getElementById('nd-num').value='EUP-'+new Date().getFullYear()+'-'+String(deals.length+1).padStart(3,'0');
+  document.getElementById('nd-date').value=new Date().toISOString().slice(0,10);
+  document.getElementById('nd-notes').value=''; document.getElementById('nd-bon').value='';
+  document.getElementById('lc').innerHTML=''; document.getElementById('nd-prev').style.display='none';
+  lc=0; document.getElementById('mo-new').classList.add('on'); addLRow();
+}
+function onImpChange(){
+  const code=document.getElementById('nd-imp').value;
+  document.querySelectorAll('#lc .msel').forEach(s=>{const imp=IMP.find(i=>i.c==code);s.innerHTML='<option value="">-- בחר דגם --</option>'+(imp?imp.m.map(m=>`<option value="${m}">${m}</option>`).join(''):'')}); calcPrev();
+}
+function calcPrev(){
+  const db=parseFloat(document.getElementById('nd-bon').value)||0;
+  const prev=document.getElementById('nd-prev'); if(!db){prev.style.display='none';return;}
+  let tot=0; document.querySelectorAll('#lc .cinp').forEach(i=>{tot+=parseInt(i.value)||0;});
+  prev.style.display='inline-flex';
+  prev.textContent=tot>0?`💡 ₪${fmt(db)} ÷ ${tot} רכבים = ₪${fmt(db/tot)} לרכב`:`💡 בונוס: ₪${fmt(db)} — הזן כמויות`;
+}
+function addLRow(){
+  const code=document.getElementById('nd-imp').value; const imp=IMP.find(i=>i.c==code);
+  const id='l'+(++lc); const div=document.createElement('div'); div.className='lrow'; div.id=id;
+  div.innerHTML=`
+    <select class="msel" onchange="autoFill(this,'${id}')">
+      <option value="">-- בחר דגם --</option>
+      ${imp?imp.m.map(m=>`<option value="${m}">${m}</option>`).join(''):''}
+    </select>
+    <input type="number" class="cinp" min="1" placeholder="כמות" oninput="calcPrev()">
+    <input type="number" class="msrp-i" id="msrp_${id}" min="0" step="1000" placeholder="₪ מחיר"
+      oninput="rowMSRPChange('${id}')">
+    <input type="number" class="impc-i" id="imppct_${id}" min="0" max="50" step=".5" placeholder="% הנחה"
+      oninput="rowImpPctChange('${id}')">
+    <input type="number" class="impils-i" id="impils_${id}" min="0" step="100" placeholder="₪ הנחה"
+      oninput="rowImpILSChange('${id}')">
+    <button class="btn bic" onclick="document.getElementById('${id}').remove();calcPrev()" style="color:var(--err);font-size:1rem">✕</button>
+  `;
+  document.getElementById('lc').appendChild(div);
+}
+function autoFill(sel,rowId){
+  const p=lookupMSRP(sel.value);
+  const mi=document.getElementById('msrp_'+rowId);
+  if(mi&&p>0){ mi.value=p; rowMSRPChange(rowId); }
+}
+function rowMSRPChange(id){
+  const msrp=parseFloat(document.getElementById('msrp_'+id)?.value)||0;
+  const pct=parseFloat(document.getElementById('imppct_'+id)?.value)||0;
+  const ilsEl=document.getElementById('impils_'+id);
+  if(ilsEl&&pct>0&&msrp>0) ilsEl.value=Math.round(msrp*pct/100);
+}
+function rowImpILSChange(id){
+  const msrp=parseFloat(document.getElementById('msrp_'+id)?.value)||0;
+  const ils=parseFloat(document.getElementById('impils_'+id)?.value)||0;
+  const pctEl=document.getElementById('imppct_'+id);
+  if(pctEl) pctEl.value=msrp>0?Math.round(ils/msrp*1000)/10:'';
+}
+function rowImpPctChange(id){
+  const msrp=parseFloat(document.getElementById('msrp_'+id)?.value)||0;
+  const pct=parseFloat(document.getElementById('imppct_'+id)?.value)||0;
+  const ilsEl=document.getElementById('impils_'+id);
+  if(ilsEl) ilsEl.value=msrp>0?Math.round(msrp*pct/100):'';
+}
+function saveDeal(){
+  const num=document.getElementById('nd-num').value.trim();
+  const date=document.getElementById('nd-date').value;
+  const ic=document.getElementById('nd-imp').value;
+  const dealBonus=parseFloat(document.getElementById('nd-bon').value)||0;
+  if(!num||!date||!ic){alert('נא למלא מספר עסקה, תאריך ויבואן');return;}
+  const lines=[];
+  document.querySelectorAll('#lc .lrow').forEach(r=>{
+    const model=r.querySelector('.msel').value;
+    const commit=parseInt(r.querySelector('.cinp').value)||0;
+    const msrp=parseFloat(r.querySelector('.msrp-i').value)||0;
+    const impDisc=parseFloat(r.querySelector('.impc-i').value)||0;
+    if(model&&commit>0)lines.push({id:gid(),model,commit,ordered:0,msrp,impDisc,allocBonus:0,bs:'ממתין'});
+  });
+  if(!lines.length){alert('נא להוסיף לפחות דגם אחד');return;}
+  const sumC=lines.reduce((a,l)=>a+l.commit,0);
+  if(dealBonus&&sumC){let r=dealBonus;lines.forEach((l,i)=>{if(i===lines.length-1){l.allocBonus=Math.round(r);}else{const v=Math.round(dealBonus*l.commit/sumC);l.allocBonus=v;r-=v;}});}
+  deals.push({id:gid(),num:num,dealNum:num,date,ic:+ic,dealBonus,notes:document.getElementById('nd-notes').value,lines});
+  saveAll(); closeM('mo-new'); renderDash(); renderDeals();
+}
+
+/* ══ ADD LINE ══ */
+function openAL(){
+  const d=deals.find(x=>x.id===curId); if(!d)return;
+  const imp=getImp(d.ic);
+  const sel=document.getElementById('al-mod');
+  sel.innerHTML='<option value="">-- בחר דגם --</option>'+(imp?imp.m.map(m=>`<option value="${m}">${m}</option>`).join(''):'');
+  sel.onchange=function(){const p=lookupMSRP(this.value);if(p)document.getElementById('al-msrp').value=p;};
+  document.getElementById('al-com').value=''; document.getElementById('al-msrp').value=''; document.getElementById('al-imp').value='';
+  document.getElementById('mo-al').classList.add('on');
+}
+function saveAL(){
+  const d=deals.find(x=>x.id===curId); if(!d)return;
+  const model=document.getElementById('al-mod').value;
+  const commit=parseInt(document.getElementById('al-com').value)||0;
+  const msrp=parseFloat(document.getElementById('al-msrp').value)||0;
+  const impDisc=parseFloat(document.getElementById('al-imp').value)||0;
+  if(!model||!commit){alert('נא לבחור דגם וכמות');return;}
+  d.lines.push({id:gid(),model,commit,ordered:0,msrp,impDisc,discountType:'ils',discount:0,allocBonus:0,bs:'ממתין'});
+  saveAll(); closeM('mo-al'); openDetail(curId);
+}
+
+/* ══ DELETE ══ */
+function delLine(lid){ if(!confirm('למחוק שורה?'))return; const d=deals.find(x=>x.id===curId); if(!d)return; d.lines=d.lines.filter(x=>x.id!==lid); saveAll(); openDetail(curId); }
+function delDeal(id){ if(!confirm('למחוק עסקה זו?'))return; deals=deals.filter(x=>x.id!==id); saveAll(); renderDash(); renderDeals(); }
+function closeM(id){ document.getElementById(id).classList.remove('on'); }
+document.querySelectorAll('.ov').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('on');}));
+
+/* ══ GOALS PAGE ══ */
+function orderedByImpYear(ic,year){
+  return deals.filter(d=>String(d.ic)===String(ic)&&d.date&&d.date.startsWith(String(year))).reduce((s,d)=>s+dOrdered(d),0);
+}
+function calcExpectedBonus(g,ordered){
+  const tgt=+g.annualTarget||0, bon=+g.bonusOffered||0;
+  const pct=tgt>0?Math.min(ordered/tgt,1):0;
+  if(g.bonusType==='per_vehicle') return Math.round(bon*ordered);
+  return Math.round(bon*pct);
+}
+function renderGoals(){
+  const year=document.getElementById('goals-year')?.value||'2026';
+  const tb=document.getElementById('goals-tb');
+  const yt=targets.filter(g=>String(g.year)===String(year));
+  const totTgt=yt.reduce((a,g)=>a+(+g.annualTarget||0),0);
+  const totOrd=yt.reduce((a,g)=>a+orderedByImpYear(g.ic,year),0);
+  const totBonPot=yt.reduce((a,g)=>a+(+g.bonusOffered||0),0);
+  const totBonExp=yt.reduce((a,g)=>a+calcExpectedBonus(g,orderedByImpYear(g.ic,year)),0);
+  const ovPct=totTgt>0?Math.round(totOrd/totTgt*100):0;
+  document.getElementById('goals-kpis').innerHTML=`
+    <div class="kc cg"><div class="kl">יעד שנתי כולל</div><div class="kv">${fmt(totTgt)}</div><div class="ks">כלי רכב ${year}</div></div>
+    <div class="kc cs"><div class="kl">הוזמן בפועל</div><div class="kv">${fmt(totOrd)}</div><div class="ks">${ovPct}% מהיעד</div></div>
+    <div class="kc cw"><div class="kl">יתרה ליעד</div><div class="kv">${fmt(Math.max(0,totTgt-totOrd))}</div><div class="ks">רכבים</div></div>
+    <div class="kc cg"><div class="kl">בונוס פוטנציאלי</div><div class="kv" style="font-size:1rem">₪${fmt(totBonPot)}</div><div class="ks">אם עומדים בכל היעדים</div></div>
+    <div class="kc"><div class="kl">בונוס צפוי (פרו-ראטה)</div><div class="kv" style="font-size:1rem">₪${fmt(totBonExp)}</div><div class="ks">לפי קצב נוכחי</div></div>
+  `;
+  if(!yt.length){tb.innerHTML=`<tr><td colspan="11" style="text-align:center;color:var(--text3);padding:3rem">אין יעדים לשנת ${year} — לחץ "＋ הוסף יעד"</td></tr>`;return;}
+  tb.innerHTML=yt.map(g=>{
+    const imp=getImp(g.ic);
+    const ordered=orderedByImpYear(g.ic,year);
+    const pct=g.annualTarget>0?Math.round(ordered/g.annualTarget*100):0;
+    const rem=Math.max(0,(+g.annualTarget||0)-ordered);
+    const expB=calcExpectedBonus(g,ordered);
+    const col=pct>=100?'var(--ok)':pct>=70?'var(--warn)':'#94A3B8';
+    const badge=pct>=100?'<span class="bg_ bgg">✅ עמד ביעד</span>':pct>=80?'<span class="bg_ bgb">🔵 קרוב</span>':pct>=50?'<span class="bg_ bgw">⚠ בתהליך</span>':'<span class="bg_ bgn">🔴 מאחור</span>';
+    const btLbl=g.bonusType==='per_vehicle'?'לרכב':g.bonusType==='tiered'?'מדורג':'כולל';
+    return`<tr>
+      <td style="font-weight:600">${imp?imp.n:'קוד '+g.ic}${g.notes?`<div style="font-size:.7rem;color:var(--text3);margin-top:2px">${g.notes}</div>`:''}</td>
+      <td style="text-align:center">${g.year}</td>
+      <td style="text-align:center;font-weight:700;color:var(--gold2)">${fmt(g.annualTarget)}</td>
+      <td style="text-align:center;color:var(--ok);font-weight:600">${fmt(ordered)}</td>
+      <td><div class="pb"><div class="pbr" style="min-width:65px"><div class="pbf" style="width:${Math.min(pct,100)}%;background:${col}"></div></div><span class="pbv" style="min-width:38px">${pct}%</span></div></td>
+      <td style="text-align:center;color:${rem>0?'var(--warn)':'var(--ok)'}">${fmt(rem)}</td>
+      <td style="text-align:center;color:var(--gold)">₪${fmt(g.bonusOffered)}</td>
+      <td style="text-align:center;font-size:.74rem;color:var(--text3)">${btLbl}</td>
+      <td style="text-align:center;font-weight:600;color:${pct>=100?'var(--ok)':'var(--text2)'}">₪${fmt(expB)}</td>
+      <td>${badge}</td>
+      <td style="display:flex;gap:4px">
+        <button class="btn bic btn-sm" onclick="openEditGoal('${g.id}')" title="ערוך">✏</button>
+        <button class="btn bic btn-sm" onclick="delGoal('${g.id}')" style="color:var(--err)" title="מחק">🗑</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+function goalImpOptions(selectedIc){
+  return '<option value="">-- בחר יבואן --</option>'+
+    IMP.map(i=>`<option value="${i.c}" ${String(i.c)===String(selectedIc)?'selected':''}>${i.n}</option>`).join('');
+}
+function openAddGoal(){
+  editGoalId=null;
+  const t=document.getElementById('goal-mtit'); if(t) t.textContent='הוסף יעד שנתי';
+  const sel=document.getElementById('g-imp'); if(sel) sel.innerHTML=goalImpOptions(null);
+  const yr=document.getElementById('goals-year'); const gy=document.getElementById('g-year');
+  if(gy&&yr) gy.value=yr.value||'2026';
+  ['g-target','g-bonus','g-notes'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  const bt=document.getElementById('g-btype'); if(bt) bt.value='total';
+  const pv=document.getElementById('g-preview'); if(pv) pv.style.display='none';
+  document.getElementById('mo-goal').classList.add('on');
+}
+function openEditGoal(id){
+  const g=targets.find(x=>x.id===id);
+  if(!g){ console.error('Goal not found:',id); return; }
+  editGoalId=id;
+  const t=document.getElementById('goal-mtit'); if(t) t.textContent='עריכת יעד';
+  const sel=document.getElementById('g-imp');
+  if(sel){ sel.innerHTML=goalImpOptions(g.ic); }
+  const gy=document.getElementById('g-year');     if(gy)  gy.value  = String(g.year);
+  const gt=document.getElementById('g-target');   if(gt)  gt.value  = g.annualTarget||'';
+  const gb=document.getElementById('g-bonus');    if(gb)  gb.value  = g.bonusOffered||'';
+  const gbt=document.getElementById('g-btype');   if(gbt) gbt.value = g.bonusType||'total';
+  const gn=document.getElementById('g-notes');    if(gn)  gn.value  = g.notes||'';
+  const ordered=orderedByImpYear(g.ic,g.year);
+  const pct=g.annualTarget>0?Math.round(ordered/g.annualTarget*100):0;
+  const prev=document.getElementById('g-preview');
+  if(prev){ prev.style.display='block'; prev.textContent=`הוזמן עד כה: ${fmt(ordered)} רכבים (${pct}% מהיעד)`; }
+  document.getElementById('mo-goal').classList.add('on');
+}
+function saveGoal(){
+  const ic           = (document.getElementById('g-imp')?.value    || '').trim();
+  const year         =  document.getElementById('g-year')?.value   || '2026';
+  const annualTarget = parseInt(document.getElementById('g-target')?.value)||0;
+  const bonusOffered = parseFloat(document.getElementById('g-bonus')?.value)||0;
+  const bonusType    =  document.getElementById('g-btype')?.value  || 'total';
+  const notes        =  document.getElementById('g-notes')?.value  || '';
+  if(!ic)           { alert('נא לבחור יבואן');    return; }
+  if(!annualTarget) { alert('נא להזין יעד כמות'); return; }
+  if(editGoalId){
+    const g=targets.find(x=>x.id===editGoalId);
+    if(g) Object.assign(g,{ic,year,annualTarget,bonusOffered,bonusType,notes});
+    else  { alert('שגיאה: יעד לא נמצא'); return; }
+  } else {
+    const dup=targets.find(g=>String(g.ic)===String(ic)&&String(g.year)===String(year));
+    if(dup){
+      if(!confirm('כבר קיים יעד ליבואן זה באותה שנה. לעדכן?')) return;
+      Object.assign(dup,{annualTarget,bonusOffered,bonusType,notes});
+    } else {
+      targets.push({id:gid(),ic,year,annualTarget,bonusOffered,bonusType,notes});
+    }
+  }
+  saveAll(); closeM('mo-goal'); editGoalId=null; renderGoals();
+}
+function delGoal(id){if(!confirm('למחוק יעד זה?'))return; targets=targets.filter(x=>x.id!==id); saveAll(); renderGoals();}
+
+
+/* ══ AUTH & USERS & 2FA ══ */
+const EJS_SVC  = 'service_ggqb7df';
+const EJS_TPL  = 'template_ngiyc4e';
+const EJS_KEY  = '3ZEnIyuPtQ2o0qR5W';
+emailjs.init({publicKey: EJS_KEY});
+
+let users       = JSON.parse(localStorage.getItem('ed_users') || 'null') || [];
+let currentUser = null;
+let editUserId  = null;
+let pendingOTP  = null;   // {code, expiry, userId, attempts}
+let otpTimer    = null;
+let resendCooldown = 0;
+
+async function hashPwd(password){
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(password));
+  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+async function initUsers(){
+  const today = new Date().toISOString().slice(0,10);
+
+  // Seed definitions — passwords hashed at runtime by the browser
+  const SEED = [
+    {id:'u1', username:'admin',     email:'',                              pwd:'Admin123!',  role:'admin'},
+    {id:'u2', username:'s.shemesh', email:'s.shemesh@delekmotors.co.il',   pwd:'0546999994', role:'user'},
+    {id:'u3', username:'y.zecer',   email:'y.zecer@delekmotors.co.il',     pwd:'0547505004', role:'user'},
+    {id:'u4', username:'elad',      email:'elad@eurodrive.co.il',           pwd:'0509582825', role:'admin'},
+  ];
+
+  // Compute all hashes in parallel
+  const hashes = await Promise.all(SEED.map(s => hashPwd(s.pwd)));
+
+  let changed = false;
+  for(let i=0; i<SEED.length; i++){
+    const s    = SEED[i];
+    const hash = hashes[i];
+    const existing = users.find(u => u.username === s.username);
+    if(!existing){
+      users.push({id:s.id, username:s.username, passwordHash:hash,
+                  email:s.email, role:s.role, created:today, lastLogin:null});
+      changed = true;
+    } else if(existing.passwordHash !== hash && s.username !== 'admin'){
+      // Fix wrong pre-computed hash from Python
+      existing.passwordHash = hash;
+      existing.email = existing.email || s.email;
+      changed = true;
+    }
+  }
+  if(!users.length || changed){
+    localStorage.setItem('ed_users', JSON.stringify(users));
+  }
+}
+
+function saveUsers(){ localStorage.setItem('ed_users', JSON.stringify(users)); }
+
+function maskEmail(email){
+  if(!email) return '';
+  const [local, domain] = email.split('@');
+  if(!domain) return email;
+  const vis = local.slice(0,2) + '***' + (local.length > 4 ? local.slice(-1) : '');
+  return vis + '@' + domain;
+}
+
+function checkSession(){
+  try {
+    const s = sessionStorage.getItem('ed_session');
+    if(s){ currentUser = JSON.parse(s); showApp(); return; }
+  } catch(e){}
+  showLogin();
+}
+
+function showLogin(){
+  currentUser = null;
+  clearOTPTimer();
+  pendingOTP = null;
+  document.getElementById('login-overlay').style.display = 'flex';
+  document.getElementById('l-step1').style.display = '';
+  document.getElementById('l-step2').style.display = 'none';
+  const uf=document.getElementById('l-user'); if(uf) uf.value='';
+  const pf=document.getElementById('l-pass'); if(pf) pf.value='';
+  const er=document.getElementById('l-error'); if(er) er.textContent='';
+}
+
+function backToLogin(){
+  clearOTPTimer();
+  pendingOTP = null;
+  document.getElementById('l-step1').style.display = '';
+  document.getElementById('l-step2').style.display = 'none';
+  document.getElementById('l-error').textContent = '';
+  for(let i=0;i<6;i++) document.getElementById('otp'+i).value='';
+}
+
+function showApp(){
+  document.getElementById('login-overlay').style.display = 'none';
+  const nu=document.getElementById('nav-username'); if(nu) nu.textContent = currentUser.username;
+  const tab=document.getElementById('tab-users'); if(tab) tab.style.display = currentUser.role==='admin' ? '' : 'none';
+  renderDash();
+}
+
+function doLogout(){
+  sessionStorage.removeItem('ed_session');
+  showLogin();
+}
+
+/* ── LOGIN STEP 1 ── */
+async function doLogin(){
+  const username = (document.getElementById('l-user').value || '').trim();
+  const password = document.getElementById('l-pass').value || '';
+  const errEl    = document.getElementById('l-error');
+  const btn      = document.getElementById('l-btn1');
+  errEl.textContent = '';
+  if(!username || !password){ errEl.textContent = 'נא למלא שם משתמש וסיסמה'; return; }
+  if(btn){ btn.disabled = true; btn.textContent = 'מאמת...'; }
+  const hash = await hashPwd(password);
+  const user = users.find(u => u.username === username && u.passwordHash === hash);
+  if(btn){ btn.disabled = false; btn.textContent = 'כניסה ←'; }
+  if(!user){ errEl.textContent = 'שם משתמש או סיסמה שגויים'; document.getElementById('l-pass').value=''; return; }
+  // 2FA מנוטרל זמנית — כניסה ישירה
+  user.lastLogin = new Date().toISOString().slice(0,10);
+  saveUsers();
+  currentUser = {id:user.id, username:user.username, role:user.role};
+  sessionStorage.setItem('ed_session', JSON.stringify(currentUser));
+  showApp();
+}
+
+/* ── SEND OTP ── */
+async function sendOTP(user){
+  const sendingEl = document.getElementById('l-otp-sending');
+  const btn1      = document.getElementById('l-btn1');
+  if(btn1){ btn1.disabled=true; btn1.textContent='שולח קוד...'; }
+  if(sendingEl){ sendingEl.style.display='block'; sendingEl.textContent='שולח קוד אימות...'; }
+
+  const code = Math.floor(100000 + Math.random() * 900000).toString();
+  pendingOTP = { code, expiry: Date.now() + 5*60*1000, userId: user.id, attempts: 0 };
+
+  try {
+    const resp = await emailjs.send(EJS_SVC, EJS_TPL, {
+      to_email:  user.email,
+      user_name: user.username,
+      otp_code:  code
+    });
+    console.log('EmailJS OK:', resp.status, resp.text);
+    // Show step 2
+    document.getElementById('l-step1').style.display = 'none';
+    document.getElementById('l-step2').style.display = '';
+    document.getElementById('l-masked-email').textContent = maskEmail(user.email);
+    document.getElementById('l-otp-error').textContent = '';
+    for(let i=0;i<6;i++) document.getElementById('otp'+i).value='';
+    document.getElementById('otp0').focus();
+    startOTPTimer();
+    setResendCooldown(60);
+  } catch(err){
+    console.error('EmailJS error full object:', JSON.stringify(err));
+    const status = err?.status || err?.code || '?';
+    const text   = err?.text   || err?.message || JSON.stringify(err);
+    const errEl  = document.getElementById('l-error');
+    if(errEl){
+      errEl.innerHTML = `
+        <div style="color:var(--err);font-size:.76rem;text-align:right;margin-top:.5rem">
+          <strong>שגיאת EmailJS (${status}):</strong><br>
+          <span style="direction:ltr;display:block;word-break:break-all">${text}</span>
+          <button onclick="showEmailJSDiag()" style="margin-top:.4rem;background:none;border:1px solid var(--err);color:var(--err);border-radius:4px;padding:3px 8px;cursor:pointer;font-size:.72rem;font-family:inherit">&#128269; אבחון</button>
+        </div>`;
+    }
+    pendingOTP = null;
+  }
+  if(btn1){ btn1.disabled=false; btn1.textContent='כניסה ←'; }
+  if(sendingEl) sendingEl.style.display='none';
+}
+
+function showEmailJSDiag(){
+  const msg = [
+    '🔍 בדיקת הגדרות EmailJS:',
+    '',
+    `Service ID:  ${EJS_SVC}`,
+    `Template ID: ${EJS_TPL}`,
+    `Public Key:  ${EJS_KEY.slice(0,6)}...`,
+    '',
+    '── רשימת בדיקות נפוצות ──',
+    '1. ב-EmailJS → Email Templates → ה-Template שלך:',
+    '   • שדה "To Email" חייב להיות: {{to_email}}',
+    '   • ב-Body השתמש ב: {{otp_code}} ו-{{user_name}}',
+    '',
+    '2. ב-EmailJS → Email Services:',
+    '   • הסרביס מחובר ופעיל? (Connected)',
+    '',
+    '3. ב-EmailJS → Account → General:',
+    '   • Public Key תואם לקוד?',
+    '',
+    '4. בדוק ב-Console (F12) את השגיאה המלאה',
+    '   (מחפש: EmailJS error full object)',
+    '',
+    '5. בדוק ב-EmailJS Dashboard → Email History',
+    '   האם ניסיון שליחה מופיע שם?',
+  ].join('\n');
+  alert(msg);
+}
+
+/* ── OTP INPUTS ── */
+function otpInput(idx){
+  const el = document.getElementById('otp'+idx);
+  const val = el.value.replace(/\D/g,'');
+  el.value = val.slice(-1);
+  if(val && idx < 5) document.getElementById('otp'+(idx+1)).focus();
+  // Auto-verify when all 6 filled
+  const full = Array.from({length:6}, (_,i)=>document.getElementById('otp'+i).value).join('');
+  if(full.length === 6) verifyOTP();
+}
+
+function otpKey(e, idx){
+  if(e.key==='Backspace' && !document.getElementById('otp'+idx).value && idx > 0){
+    document.getElementById('otp'+(idx-1)).focus();
+  }
+  if(e.key==='ArrowLeft' && idx > 0) document.getElementById('otp'+(idx-1)).focus();
+  if(e.key==='ArrowRight' && idx < 5) document.getElementById('otp'+(idx+1)).focus();
+}
+
+/* ── VERIFY OTP ── */
+async function verifyOTP(){
+  const code = Array.from({length:6}, (_,i)=>document.getElementById('otp'+i).value).join('');
+  const errEl = document.getElementById('l-otp-error');
+  errEl.textContent = '';
+  if(code.length !== 6){ errEl.textContent = 'הזן את כל 6 הספרות'; return; }
+  if(!pendingOTP){ backToLogin(); return; }
+  if(Date.now() > pendingOTP.expiry){ errEl.textContent = 'הקוד פג תוקף — לחץ "שלח קוד מחדש"'; return; }
+
+  pendingOTP.attempts++;
+  if(code !== pendingOTP.code){
+    const left = 3 - pendingOTP.attempts;
+    if(left <= 0){
+      errEl.textContent = 'חרגת ממספר הנסיונות';
+      pendingOTP = null;
+      setTimeout(backToLogin, 1500);
+    } else {
+      errEl.textContent = `קוד שגוי — ${left} נסיון${left===1?'':'ות'} נותרים`;
+      for(let i=0;i<6;i++) document.getElementById('otp'+i).value='';
+      document.getElementById('otp0').focus();
+    }
+    return;
+  }
+
+  // ✅ SUCCESS
+  clearOTPTimer();
+  const userId = pendingOTP.userId;
+  pendingOTP = null;
+  const user = users.find(u => u.id === userId);
+  if(!user){ backToLogin(); return; }
+  user.lastLogin = new Date().toISOString().slice(0,10);
+  saveUsers();
+  currentUser = {id:user.id, username:user.username, role:user.role};
+  sessionStorage.setItem('ed_session', JSON.stringify(currentUser));
+  showApp();
+}
+
+/* ── RESEND OTP ── */
+async function resendOTP(){
+  if(resendCooldown > 0) return;
+  const user = users.find(u => u.id === (pendingOTP?.userId));
+  if(!user){ backToLogin(); return; }
+  clearOTPTimer();
+  pendingOTP = null;
+  for(let i=0;i<6;i++) document.getElementById('otp'+i).value='';
+  document.getElementById('l-otp-error').textContent='';
+  await sendOTP(user);
+}
+
+/* ── TIMER ── */
+function startOTPTimer(){
+  clearOTPTimer();
+  const timerEl = document.getElementById('l-timer');
+  const resendBtn = document.getElementById('l-resend');
+  function tick(){
+    if(!pendingOTP){ clearOTPTimer(); return; }
+    const rem = Math.max(0, pendingOTP.expiry - Date.now());
+    const min = Math.floor(rem/60000);
+    const sec = Math.floor((rem%60000)/1000);
+    if(timerEl){
+      timerEl.textContent = rem > 0 ? `תוקף הקוד: ${min}:${sec.toString().padStart(2,'0')}` : 'הקוד פג תוקף';
+      timerEl.className = 'otp-timer' + (rem===0?' expired':'');
+    }
+  }
+  tick();
+  otpTimer = setInterval(tick, 1000);
+}
+
+function clearOTPTimer(){ if(otpTimer){ clearInterval(otpTimer); otpTimer=null; } }
+
+function setResendCooldown(sec){
+  resendCooldown = sec;
+  const btn = document.getElementById('l-resend');
+  function tick(){
+    if(resendCooldown<=0){ if(btn){ btn.textContent='שלח קוד מחדש'; btn.style.opacity='1'; } return; }
+    if(btn){ btn.textContent=`שלח מחדש (${resendCooldown}s)`; btn.style.opacity='.5'; }
+    resendCooldown--;
+    setTimeout(tick, 1000);
+  }
+  tick();
+}
+
+/* ── USERS PAGE ── */
+function renderUsers(){
+  if(!currentUser || currentUser.role !== 'admin'){ showPage('dash'); return; }
+  const tb = document.getElementById('users-tb'); if(!tb) return;
+  if(!users.length){ tb.innerHTML='<tr><td colspan="6" style="text-align:center;color:var(--text3);padding:2rem">אין משתמשים</td></tr>'; return; }
+  tb.innerHTML = users.map(u=>{
+    const isMe = currentUser.id === u.id;
+    const roleBadge = u.role==='admin' ? '<span class="role-badge-admin">מנהל</span>' : '<span class="role-badge-user">משתמש</span>';
+    const emailCell = u.email
+      ? `<span style="color:var(--text2)">${u.email}</span>`
+      : `<span style="color:var(--err);font-size:.74rem">⚠ חסר מייל — 2FA לא פעיל</span>`;
+    const initials = u.username.slice(0,2).toUpperCase();
+    return `<tr>
+      <td><div style="display:flex;align-items:center;gap:.6rem">
+        <div class="user-avatar">${initials}</div>
+        <strong>${u.username}</strong>
+        ${isMe?'<span class="bg_ bgg" style="font-size:.65rem">אתה</span>':''}
+      </div></td>
+      <td>${emailCell}</td>
+      <td>${roleBadge}</td>
+      <td style="color:var(--text3);font-size:.78rem">${u.created||'—'}</td>
+      <td style="color:var(--text3);font-size:.78rem">${u.lastLogin||'טרם נכנס'}</td>
+      <td><div style="display:flex;gap:4px">
+        <button class="btn bic btn-sm" onclick="openEditUser('${u.id}')" title="עריכה">✏</button>
+        ${!isMe?`<button class="btn bic btn-sm" onclick="deleteUser('${u.id}')" style="color:var(--err)">🗑</button>`:''}
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+function openAddUser(){
+  editUserId=null;
+  document.getElementById('user-mtit').textContent='הוסף משתמש';
+  document.getElementById('u-email').value='';
+  document.getElementById('u-name').value='';
+  document.getElementById('u-name').disabled=false;
+  document.getElementById('u-role').value='user';
+  document.getElementById('u-pass').value='';
+  document.getElementById('u-pass2').value='';
+  document.getElementById('u-pass-lbl').textContent='סיסמה';
+  document.getElementById('u-msg').textContent='';
+  document.getElementById('mo-user').classList.add('on');
+}
+
+function openEditUser(id){
+  const u=users.find(x=>x.id===id); if(!u) return;
+  editUserId=id;
+  document.getElementById('user-mtit').textContent='עריכת משתמש — '+u.username;
+  document.getElementById('u-email').value=u.email||'';
+  document.getElementById('u-name').value=u.username;
+  document.getElementById('u-name').disabled=true;
+  document.getElementById('u-role').value=u.role;
+  document.getElementById('u-pass').value='';
+  document.getElementById('u-pass2').value='';
+  document.getElementById('u-pass-lbl').textContent='סיסמה חדשה (השאר ריק לשמור קיימת)';
+  document.getElementById('u-msg').textContent='';
+  document.getElementById('mo-user').classList.add('on');
+}
+
+async function saveUser(){
+  const msgEl   = document.getElementById('u-msg');
+  const email    = (document.getElementById('u-email').value||'').trim();
+  const username = document.getElementById('u-name').value.trim();
+  const role     = document.getElementById('u-role').value;
+  const pass1    = document.getElementById('u-pass').value;
+  const pass2    = document.getElementById('u-pass2').value;
+  msgEl.style.color='var(--err)';
+
+  // Validate email
+  if(!email){ msgEl.textContent='כתובת מייל היא שדה חובה ל-2FA'; return; }
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ msgEl.textContent='כתובת מייל לא תקינה'; return; }
+
+  if(!editUserId){
+    if(!username){ msgEl.textContent='נא להזין שם משתמש'; return; }
+    if(users.find(u=>u.username===username)){ msgEl.textContent='שם משתמש כבר קיים'; return; }
+    if(!pass1){ msgEl.textContent='נא להזין סיסמה'; return; }
+  }
+  if(pass1 && pass1.length<6){ msgEl.textContent='סיסמה מינימום 6 תווים'; return; }
+  if(pass1 && pass1!==pass2){ msgEl.textContent='הסיסמאות אינן תואמות'; return; }
+
+  if(editUserId){
+    const u=users.find(x=>x.id===editUserId); if(!u) return;
+    u.email=email; u.role=role;
+    if(pass1) u.passwordHash=await hashPwd(pass1);
+    if(editUserId===currentUser.id){ currentUser.role=role; sessionStorage.setItem('ed_session',JSON.stringify(currentUser)); }
+  } else {
+    const hash=await hashPwd(pass1);
+    users.push({id:gid(),username,email,passwordHash:hash,role,created:new Date().toISOString().slice(0,10),lastLogin:null});
+  }
+  saveUsers();
+  msgEl.style.color='var(--ok)';
+  msgEl.textContent='נשמר בהצלחה ✓';
+  setTimeout(()=>{ closeM('mo-user'); editUserId=null; renderUsers(); }, 700);
+}
+
+function deleteUser(id){
+  const u=users.find(x=>x.id===id); if(!u) return;
+  if(u.role==='admin' && users.filter(x=>x.role==='admin').length===1){ alert('לא ניתן למחוק את מנהל המערכת היחיד'); return; }
+  if(!confirm(`למחוק את המשתמש "${u.username}"?`)) return;
+  users=users.filter(x=>x.id!==id);
+  saveUsers(); renderUsers();
+}
+
+/* ══ REPORTS ══ */
+function renderReport(){
+  const type = document.getElementById('rpt-type')?.value || 'deals';
+  document.getElementById('rpt-deals-filters').style.display = type==='deals' ? 'flex' : 'none';
+  document.getElementById('rpt-recv-filters').style.display  = type==='received' ? 'flex' : 'none';
+  type==='received' ? renderReceivedReport() : renderDealsReport();
+}
+
+/* ── DEALS REPORT ── */
+function renderDealsReport(){
+  // Populate filter dropdowns
+  const impSel  = document.getElementById('rpt-imp');
+  const dealSel = document.getElementById('rpt-deal');
+  if(impSel && impSel.options.length === 1){
+    [...new Set(deals.map(d=>d.ic))].forEach(ic=>{
+      const imp=getImp(ic);
+      const o=document.createElement('option');
+      o.value=ic; o.textContent=(imp?imp.n:'קוד '+ic);
+      impSel.appendChild(o);
+    });
+  }
+  const filtImp    = impSel?.value   || '';
+  const filtDeal   = dealSel?.value  || '';
+  const filtStatus = document.getElementById('rpt-status')?.value || '';
+
+  // Rebuild deal filter based on importer selection
+  if(dealSel){
+    const curDeal = dealSel.value;
+    dealSel.innerHTML = '<option value="">כל העסקאות</option>';
+    deals.filter(d => !filtImp || String(d.ic)===String(filtImp))
+      .forEach(d=>{
+        const o=document.createElement('option');
+        o.value=d.id; o.textContent=d.dealNum+(d.notes?' — '+d.notes.slice(0,30):'');
+        dealSel.appendChild(o);
+      });
+    if(curDeal) dealSel.value=curDeal;
+  }
+
+  // Build flat rows: one row per deal-line
+  const rows = [];
+  deals.forEach(d=>{
+    if(filtImp  && String(d.ic)!==String(filtImp))  return;
+    if(filtDeal && d.id!==filtDeal) return;
+    const imp = getImp(d.ic);
+    d.lines.forEach(l=>{
+      if(filtStatus && l.bs!==filtStatus) return;
+      rows.push({
+        dealId:    d.id,
+        dealNum:   d.dealNum,
+        dealDate:  d.date,
+        impCode:   d.ic,
+        impName:   imp?imp.n:'קוד '+d.ic,
+        dealBonus: +d.dealBonus||0,
+        model:     l.model,
+        commit:    +l.commit||0,
+        ordered:   +l.ordered||0,
+        remaining: (+l.commit||0)-(+l.ordered||0),
+        pct:       l.commit>0?Math.round((+l.ordered||0)/l.commit*100):0,
+        msrp:      +l.msrp||0,
+        impDisc:   +l.impDisc||0,
+        netP:      netPurchase(l),
+        impDiscILS_: impDiscILS(l),
+        allocBonus:+l.allocBonus||0,
+        bonusPct:  (+d.dealBonus||0)>0?Math.round((+l.allocBonus||0)/(+d.dealBonus||0)*100):0,
+        bs:        l.bs||'ממתין',
+        lineId:    l.id,
+      });
+    });
+  });
+
+  // KPIs
+  const totC  = rows.reduce((a,r)=>a+r.commit,0);
+  const totO  = rows.reduce((a,r)=>a+r.ordered,0);
+  const totR  = rows.reduce((a,r)=>a+r.remaining,0);
+  const totNet= rows.reduce((a,r)=>a+r.netP*r.ordered,0);
+  const totB  = rows.reduce((a,r)=>a+r.allocBonus,0);
+  const totBR = rows.filter(r=>r.bs==='התקבל').reduce((a,r)=>a+r.allocBonus,0);
+  const ovPct = totC>0?Math.round(totO/totC*100):0;
+
+  document.getElementById('rpt-kpis').innerHTML=`
+    <div class="kc"><div class="kl">שורות דגמים</div><div class="kv">${rows.length}</div></div>
+    <div class="kc cs"><div class="kl">הוזמן</div><div class="kv">${fmt(totO)}</div><div class="ks">${ovPct}% מהיעד</div></div>
+    <div class="kc cw"><div class="kl">יתרה</div><div class="kv">${fmt(totR)}</div></div>
+    <div class="kc"><div class="kl">שווי מלאי הוזמן</div><div class="kv" style="font-size:1.1rem">&#8362;${fmt(totNet)}</div></div>
+    <div class="kc cg"><div class="kl">בונוס מוקצה</div><div class="kv" style="font-size:1.1rem">&#8362;${fmt(totB)}</div></div>
+    <div class="kc cs"><div class="kl">בונוס שהתקבל</div><div class="kv" style="font-size:1.1rem">&#8362;${fmt(totBR)}</div></div>
+  `;
+
+  // Table header
+  const sorts_rpt = window._rptSort || {col:'dealNum',asc:true};
+  window._rptSort = sorts_rpt;
+  function rh(col,lbl){
+    const arr=sorts_rpt.col===col?(sorts_rpt.asc?' &#9650;':' &#9660;'):'';
+    return`<th class="sortable" onclick="rptSort('${col}')">${lbl}${arr}</th>`;
+  }
+  document.getElementById('rpt-hdr').innerHTML=
+    rh('dealNum','מס׳ עסקה')+rh('dealDate','תאריך')+rh('impName','יבואן')+
+    rh('model','דגם')+rh('commit','התחייבות')+rh('ordered','הוזמן')+
+    rh('remaining','יתרה')+rh('pct','%ביצוע')+
+    rh('msrp','מחיר צרכן')+rh('impDisc','הנחה יורודרייב%')+rh('netP','מחיר עסקה')+
+    rh('impDiscILS_','הנחה (₪)')+
+    rh('allocBonus','בונוס מוקצה')+"<th><span class=\"tip\">סטטוס בונוס <span class=\"tip-icon\">i</span><span class=\"tip-box\">⏳ ממתין — טרם נדרש\n🔄 בתהליך — בקשה הוגשה\n✅ התקבל — זיכוי אושר\n❌ לא זכאי — אינו עומד בתנאים</span></span></th>";
+
+  // Sort rows
+  const sorted=[...rows].sort((a,b)=>{
+    const av=a[sorts_rpt.col]??'', bv=b[sorts_rpt.col]??'';
+    if(av===bv)return 0;
+    return sorts_rpt.asc?(av>bv?1:-1):(av<bv?1:-1);
+  });
+
+  const bsColor = s => s==='התקבל'?'var(--ok)':s==='בתהליך'?'#1D4ED8':s==='לא זכאי'?'var(--err)':'var(--text3)';
+  const bsBadge = s => s==='התקבל'?`<span class="bg_ bgg">&#10003; ${s}</span>`:
+                       s==='בתהליך'?`<span class="bg_ bgb">&#8635; ${s}</span>`:
+                       s==='לא זכאי'?`<span class="bg_ bgd">&#10005; ${s}</span>`:
+                       `<span class="bg_ bgn">&#8987; ${s}</span>`;
+
+  const tb = document.getElementById('rpt-tb');
+  if(!sorted.length){
+    tb.innerHTML=`<tr><td colspan="15" style="text-align:center;color:var(--text3);padding:3rem;font-weight:600">אין נתונים לפי הסינון הנבחר</td></tr>`;
+    document.getElementById('rpt-tf').innerHTML='';
+    return;
+  }
+
+  tb.innerHTML = sorted.map((r,idx)=>{
+    const colPct = r.pct>=100?'var(--ok)':r.pct>=70?'var(--warn)':'#94A3B8';
+    const isEven = idx%2===0;
+    return`<tr>
+      <td><strong style="color:var(--navy)">${r.dealNum}</strong></td>
+      <td style="color:var(--text2)">${r.dealDate}</td>
+      <td style="font-size:.77rem;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${r.impName}">${r.impName}</td>
+      <td style="font-size:.77rem;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${r.model}">${r.model}</td>
+      <td style="text-align:center;font-weight:700">${r.commit}</td>
+      <td style="text-align:center;font-weight:700;color:var(--ok)">${r.ordered}</td>
+      <td style="text-align:center;font-weight:700;color:${r.remaining>0?'var(--warn)':'var(--ok)'}">${r.remaining}</td>
+      <td>
+        <div class="pb">
+          <div class="pbr" style="min-width:50px"><div class="pbf" style="width:${Math.min(r.pct,100)}%;background:${colPct}"></div></div>
+          <span class="pbv">${r.pct}%</span>
+        </div>
+      </td>
+      <td style="text-align:center">${r.msrp?'&#8362;'+fmt(r.msrp):'—'}</td>
+      <td style="text-align:center;font-weight:600;color:var(--ok)">${r.impDisc?r.impDisc+'%':'—'}</td>
+      <td style="text-align:center;font-weight:700;color:var(--ok)">${r.netP?'&#8362;'+fmt(r.netP):'—'}</td>
+      <td style="text-align:center;color:var(--ok);font-weight:700">${r.impDiscILS_?'&#8362;'+fmt(r.impDiscILS_):'—'}</td>
+      <td style="text-align:center;font-weight:800;color:var(--gold)">${r.allocBonus?'&#8362;'+fmt(r.allocBonus):'—'}</td>
+      <td>${bsBadge(r.bs)}</td>
+    </tr>`;
+  }).join('');
+
+  // Footer totals
+  const totCustDisc = rows.reduce((a,r)=>a+r.custDiscILS*r.commit,0);
+  document.getElementById('rpt-tf').innerHTML=`<tr>
+    <td colspan="4" style="font-weight:800">סה״כ (${sorted.length} שורות)</td>
+    <td style="text-align:center">${fmt(totC)}</td>
+    <td style="text-align:center;color:var(--ok)">${fmt(totO)}</td>
+    <td style="text-align:center;color:var(--warn)">${fmt(totR)}</td>
+    <td></td>
+    <td></td>
+    <td></td>
+    <td style="text-align:center;color:var(--ok)">&#8362;${fmt(rows.reduce((a,r)=>a+r.netP*r.commit,0))}</td>
+    <td style="text-align:center">&#8362;${fmt(totCustDisc)}</td>
+    <td></td>
+    <td style="text-align:center;color:var(--gold);font-weight:800">&#8362;${fmt(totB)}</td>
+    <td></td>
+  </tr>`;
+}
+
+function rptSort(col){
+  const s = window._rptSort || {col:'dealNum',asc:true};
+  if(s.col===col) s.asc=!s.asc; else { s.col=col; s.asc=true; }
+  window._rptSort=s;
+  renderReport();
+}
+
+function exportReport(){
+  const rows=[];
+  deals.forEach(d=>{
+    const imp=getImp(d.ic);
+    d.lines.forEach(l=>{
+      rows.push({
+        'מס׳ עסקה':d.dealNum, 'תאריך':d.date,
+        'קוד יבואן':d.ic, 'שם יבואן':imp?imp.n:'',
+        'דגם':l.model,
+        'כמות התחייבות':l.commit, 'כמות שהוזמנה':l.ordered||0,
+        'יתרה':(l.commit||0)-(l.ordered||0),
+        'מחיר צרכן':l.msrp||0,
+        'הנחה יורודרייב%':l.impDisc||0,
+        'מחיר עסקה':netPurchase(l),
+        'הנחה (₪)':impDiscILS(l),
+        'מחיר עסקה':netPurchase(l),
+        'בונוס עסקה כולל':d.dealBonus||0,
+        'בונוס מוקצה לדגם':l.allocBonus||0,
+        'סטטוס בונוס':l.bs,
+      });
+    });
+  });
+  if(!rows.length){ alert('אין נתונים לייצוא'); return; }
+  const ws=XLSX.utils.json_to_sheet(rows);
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,'דוח עסקאות');
+  XLSX.writeFile(wb,'דוח_עסקאות_יורודרייב_'+new Date().toISOString().slice(0,10)+'.xlsx');
+}
+
+/* ── RECEIVED VEHICLES REPORT ── */
+function renderReceivedReport(){
+  // Populate filters
+  const impSel  = document.getElementById('rpt-recv-imp');
+  const dealSel = document.getElementById('rpt-recv-deal');
+  if(impSel && impSel.options.length===1){
+    [...new Set(deals.map(d=>d.ic))].forEach(ic=>{
+      const imp=getImp(ic); const o=document.createElement('option');
+      o.value=ic; o.textContent=imp?imp.n:'קוד '+ic; impSel.appendChild(o);
+    });
+  }
+  if(dealSel && dealSel.options.length===1){
+    deals.forEach(d=>{ const o=document.createElement('option'); o.value=d.id; o.textContent=d.dealNum; dealSel.appendChild(o); });
+  }
+  const filtImp  = impSel?.value  || '';
+  const filtDeal = dealSel?.value || '';
+  const filtFrom = document.getElementById('rpt-recv-from')?.value || '';
+  const filtTo   = document.getElementById('rpt-recv-to')?.value   || '';
+
+  // Flatten all received update items
+  const rows = [];
+  updates.forEach(batch => {
+    batch.items.forEach(item => {
+      if(!item.collected) return;
+      const deal = deals.find(d=>d.id===batch.dealId); if(!deal) return;
+      if(filtImp  && String(deal.ic)!==String(filtImp))  return;
+      if(filtDeal && deal.id!==filtDeal) return;
+      const itemDate = item.date || batch.date || '';
+      if(filtFrom && itemDate < filtFrom) return;
+      if(filtTo   && itemDate > filtTo)   return;
+      const line = deal.lines.find(l=>l.id===item.lineId);
+      const imp  = getImp(deal.ic);
+      rows.push({
+        date:       itemDate,
+        dealNum:    deal.dealNum,
+        impName:    imp?imp.n:'קוד '+deal.ic,
+        model:      item.model || (line?line.model:''),
+        qty:        item.qty,
+        msrp:       line?+line.msrp||0:0,
+        netP:       line?netPurchase(line):0,
+        impDiscILS_:line?impDiscILS(line):0,
+        netP_:      line?netPurchase(line):0,
+        allocBonus: line?+line.allocBonus||0:0,
+        bs:         line?line.bs:'—',
+        src:        batch.source==='excel'?'📊 אקסל':'✋ ידני',
+        batchId:    batch.id,
+      });
+    });
+  });
+
+  // KPIs
+  const totQty   = rows.reduce((a,r)=>a+r.qty,0);
+  const totMSRP  = rows.reduce((a,r)=>a+r.msrp*r.qty,0);
+  const totNetP  = rows.reduce((a,r)=>a+r.netP*r.qty,0);
+  const totBon   = rows.reduce((a,r)=>a+r.allocBonus,0);
+  const kpiEl = document.getElementById('rpt-kpis');
+  if(kpiEl) kpiEl.innerHTML=`
+    <div class="kc cs"><div class="kl">סה״כ כלים שהתקבלו</div><div class="kv">${fmt(totQty)}</div><div class="ks">רכבים</div></div>
+    <div class="kc"><div class="kl">שווי מחיר צרכן</div><div class="kv" style="font-size:1.05rem">&#8362;${fmt(totMSRP)}</div></div>
+    <div class="kc cs"><div class="kl">שווי מחיר עסקה</div><div class="kv" style="font-size:1.05rem">&#8362;${fmt(totNetP)}</div></div>
+    <div class="kc cg"><div class="kl">חיסכון (מול מחיר צרכן)</div><div class="kv" style="font-size:1.05rem">&#8362;${fmt(totMSRP-totNetP)}</div></div>
+    <div class="kc cg"><div class="kl">בונוס מוקצה</div><div class="kv" style="font-size:1.05rem">&#8362;${fmt(totBon)}</div></div>
+    <div class="kc"><div class="kl">עדכונים</div><div class="kv">${rows.length}</div></div>
+  `;
+
+  // Table header
+  const s = window._recvSort||{col:'date',asc:false};
+  window._recvSort=s;
+  function rh(col,lbl){ const arr=s.col===col?(s.asc?' &#9650;':' &#9660;'):''; return`<th class="sortable" onclick="recvSort('${col}')">${lbl}${arr}</th>`; }
+  document.getElementById('rpt-hdr').innerHTML=
+    rh('date','תאריך קבלה')+rh('dealNum','מס׳ עסקה')+rh('impName','יבואן')+
+    rh('model','דגם')+rh('qty','כמות שהתקבלה')+
+    rh('msrp','מחיר צרכן')+rh('netP','מחיר עסקה')+
+    rh('impDiscILS_','הנחה (₪)')+rh('netP_','מחיר עסקה')+
+    rh('allocBonus','בונוס מוקצה')+rh('bs','סטטוס בונוס')+rh('src','מקור');
+
+  if(!rows.length){
+    document.getElementById('rpt-tb').innerHTML=`<tr><td colspan="12" style="text-align:center;color:var(--text3);padding:3rem;font-weight:600">אין כלים שהתקבלו לפי הסינון הנבחר</td></tr>`;
+    document.getElementById('rpt-tf').innerHTML='';
+    return;
+  }
+
+  const sorted=[...rows].sort((a,b)=>{const av=a[s.col]??'',bv=b[s.col]??'';if(av===bv)return 0;return s.asc?(av>bv?1:-1):(av<bv?1:-1);});
+  const bsBadge=bs=>bs==='התקבל'?'<span class="bg_ bgg">✓ '+bs+'</span>':bs==='בתהליך'?'<span class="bg_ bgb">⇄ '+bs+'</span>':bs==='לא זכאי'?'<span class="bg_ bgd">✗ '+bs+'</span>':'<span class="bg_ bgn">'+bs+'</span>';
+
+  document.getElementById('rpt-tb').innerHTML=sorted.map(r=>`<tr>
+    <td style="font-weight:600">${r.date}</td>
+    <td><strong style="color:var(--navy)">${r.dealNum}</strong></td>
+    <td style="font-size:.77rem;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.impName}</td>
+    <td style="font-size:.77rem;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.model}</td>
+    <td style="text-align:center;font-weight:800;color:var(--ok);font-size:1rem">${r.qty}</td>
+    <td style="text-align:center">${r.msrp?'&#8362;'+fmt(r.msrp):'—'}</td>
+    <td style="text-align:center;color:var(--ok);font-weight:700">${r.netP?'&#8362;'+fmt(r.netP):'—'}</td>
+    <td style="text-align:center;color:var(--ok);font-weight:700">${r.impDiscILS_?'&#8362;'+fmt(r.impDiscILS_):'—'}</td>
+    <td style="text-align:center;font-weight:700">${r.netP_?'&#8362;'+fmt(r.netP_):'—'}</td>
+    <td style="text-align:center;font-weight:700;color:var(--gold)">${r.allocBonus?'&#8362;'+fmt(r.allocBonus):'—'}</td>
+    <td>${bsBadge(r.bs)}</td>
+    <td style="font-size:.74rem;color:var(--text3)">${r.src}</td>
+  </tr>`).join('');
+
+  const tf=document.getElementById('rpt-tf');
+  tf.innerHTML=`<tr>
+    <td colspan="4" style="font-weight:800">סה״כ (${sorted.length} עדכונים)</td>
+    <td style="text-align:center;font-weight:800;color:var(--ok)">${fmt(totQty)}</td>
+    <td style="text-align:center">&#8362;${fmt(totMSRP)}</td>
+    <td style="text-align:center;color:var(--ok)">&#8362;${fmt(totNetP)}</td>
+    <td></td><td></td>
+    <td style="text-align:center;color:var(--gold);font-weight:800">&#8362;${fmt(totBon)}</td>
+    <td colspan="2"></td>
+  </tr>`;
+}
+
+function recvSort(col){
+  const s=window._recvSort||{col:'date',asc:false};
+  if(s.col===col) s.asc=!s.asc; else{s.col=col;s.asc=true;}
+  window._recvSort=s; renderReceivedReport();
+}
+
+/* ── PRICELIST ── */
+function handlePricelistUpload(evt){
+  const file=evt.target.files[0]; if(!file)return; evt.target.value='';
+  const reader=new FileReader();
+  reader.onload=e=>{
+    const wb=XLSX.read(e.target.result,{type:'binary'});
+    const ws=wb.Sheets[wb.SheetNames[0]];
+    const rows=XLSX.utils.sheet_to_json(ws,{defval:''});
+    pricelist=rows.map(r=>({
+      brand:   String(r['מותג']||r['brand']||'').trim(),
+      model:   String(r['דגם']||r['model']||'').trim(),
+      priceWithVAT:    parseFloat(r['מחיר PRINT כולל מע"מ']||r['מחיר כולל מעמ']||r['מחיר']||0),
+      priceBeforeVAT:  parseFloat(r['מחיר לפני מע"מ']||r['מחיר לפני מעמ']||0),
+    })).filter(r=>r.model&&(r.priceWithVAT||r.priceBeforeVAT));
+    saveAll();
+    alert('✅ מחירון נטען: '+pricelist.length+' דגמים');
+  };
+  reader.readAsBinaryString(file);
+}
+function downloadPricelistTemplate(){
+  const VAT = 1.18;
+  const rows = [['יבואן','מותג','דגם','מחיר PRINT כולל מע"מ','מחיר לפני מע"מ']];
+  IMP.forEach(imp=>{
+    imp.m.forEach(model=>{
+      const priceVAT = lookupMSRP(model) || 0;
+      const priceNoVAT = priceVAT ? Math.round(priceVAT/VAT) : 0;
+      // Extract brand from importer name (first word)
+      const brand = imp.n.split(' ')[0].replace(/['"—]/g,'');
+      rows.push([imp.n, brand, model, priceVAT||'', priceNoVAT||'']);
+    });
+  });
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  // Style header row
+  ws['!cols'] = [{wch:30},{wch:15},{wch:55},{wch:20},{wch:18}];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'מחירון');
+  XLSX.writeFile(wb, 'מחירון_יורודרייב_'+new Date().toISOString().slice(0,10)+'.xlsx');
+}
+/* ── INIT ── */
+async function initApp(){
+  await initUsers();
+  checkSession();
+}
+initApp();
+
+
+
+</script>
+
+
+<!-- USERS PAGE -->
+<div id="page-users" class="page">
+  <div class="sh">
+    <div class="st">&#128100; ניהול משתמשים</div>
+    <button class="btn bp" onclick="openAddUser()">&#xFE62; הוסף משתמש</button>
+  </div>
+  <div class="tw">
+    <table>
+      <thead><tr>
+        <th>שם משתמש</th><th>מייל</th><th>תפקיד</th><th>נוצר</th><th>כניסה אחרונה</th><th>פעולות</th>
+      </tr></thead>
+      <tbody id="users-tb"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- MODAL: ADD/EDIT USER -->
+<div class="ov" id="mo-user">
+<div class="mo" style="width:min(480px,100%)">
+  <div class="mtit" id="user-mtit">הוסף משתמש</div>
+  <div class="fg" style="grid-template-columns:1fr;margin-bottom:.75rem">
+    <div class="fgrp"><label class="flbl">כתובת מייל <span style="color:var(--err)">*</span> <span style="font-weight:400;color:var(--text3)">(נדרש לאימות 2FA)</span></label>
+      <input type="email" id="u-email" autocomplete="off" placeholder="user@company.com"></div>
+  </div>
+  <div class="fg fg2">
+    <div class="fgrp"><label class="flbl">שם משתמש</label><input type="text" id="u-name" autocomplete="off" placeholder="username"></div>
+    <div class="fgrp"><label class="flbl">תפקיד</label>
+      <select id="u-role">
+        <option value="user">משתמש רגיל</option>
+        <option value="admin">מנהל מערכת</option>
+      </select>
+    </div>
+  </div>
+  <div class="fg fg2">
+    <div class="fgrp"><label class="flbl" id="u-pass-lbl">סיסמה</label><input type="password" id="u-pass" autocomplete="new-password" placeholder="הזן סיסמה"></div>
+    <div class="fgrp"><label class="flbl">אימות סיסמה</label><input type="password" id="u-pass2" autocomplete="new-password" placeholder="חזור על הסיסמה"></div>
+  </div>
+  <div id="u-msg" style="font-size:.78rem;min-height:1rem;text-align:center;margin-top:.3rem"></div>
+  <div class="mfoot">
+    <button class="btn bs_" onclick="closeM('mo-user')">ביטול</button>
+    <button class="btn bp" onclick="saveUser()">&#x1F4BE; שמור</button>
+  </div>
+</div>
+</div>
+
+<!-- LOGIN OVERLAY -->
+<div id="login-overlay">
+  <div class="login-box">
+    <div class="login-logo"><img src="data:image/jpeg;base64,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" alt="EuroDrive"></div>
+    <div class="login-title">כניסה למערכת</div>
+    <!-- STEP 1: username + password -->
+    <div id="l-step1">
+      <div class="login-field"><label>שם משתמש</label><input type="text" id="l-user" autocomplete="username" placeholder="הזן שם משתמש" onkeydown="if(event.key==='Enter')document.getElementById('l-pass').focus()"></div>
+      <div class="login-field"><label>סיסמה</label><input type="password" id="l-pass" autocomplete="current-password" placeholder="הזן סיסמה" onkeydown="if(event.key==='Enter')doLogin()"></div>
+      <button class="login-btn" id="l-btn1" onclick="doLogin()">כניסה &#x2192;</button>
+      <div id="l-error"></div>
+      <div class="login-hint" id="l-hint"></div>
+    </div>
+    <!-- STEP 2: OTP -->
+    <div id="l-step2">
+      <div class="otp-info">קוד אימות נשלח למייל:<br><strong id="l-masked-email"></strong></div>
+      <div class="otp-wrap">
+        <input class="otp-digit" type="tel" maxlength="1" id="otp0" oninput="otpInput(0)" onkeydown="otpKey(event,0)">
+        <input class="otp-digit" type="tel" maxlength="1" id="otp1" oninput="otpInput(1)" onkeydown="otpKey(event,1)">
+        <input class="otp-digit" type="tel" maxlength="1" id="otp2" oninput="otpInput(2)" onkeydown="otpKey(event,2)">
+        <input class="otp-digit" type="tel" maxlength="1" id="otp3" oninput="otpInput(3)" onkeydown="otpKey(event,3)">
+        <input class="otp-digit" type="tel" maxlength="1" id="otp4" oninput="otpInput(4)" onkeydown="otpKey(event,4)">
+        <input class="otp-digit" type="tel" maxlength="1" id="otp5" oninput="otpInput(5)" onkeydown="otpKey(event,5)">
+      </div>
+      <div id="l-otp-error" style="color:var(--err);font-size:.76rem;text-align:center;min-height:1rem;margin-bottom:.4rem"></div>
+      <div class="otp-timer" id="l-timer"></div>
+      <button class="login-btn" id="l-btn-verify" onclick="verifyOTP()">&#10003; אמת קוד</button>
+      <div id="l-otp-sending" class="otp-sending" style="display:none">שולח קוד...</div>
+      <div class="otp-actions">
+        <button class="otp-link" id="l-resend" onclick="resendOTP()">שלח קוד מחדש</button>
+        <button class="otp-link" onclick="backToLogin()">&#x2190; חזור</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
